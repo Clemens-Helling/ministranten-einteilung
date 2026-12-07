@@ -638,7 +638,8 @@
         el.outerHTML = icon(el.dataset.icon, el.dataset.size ? parseInt(el.dataset.size, 10) : undefined);
       });
       if (window.applyTheme) window.applyTheme();
-      document.getElementById('season-label').textContent = (window.LITURGY && window.LITURGY.label) || '';
+      const seasonLabel = document.getElementById('season-label');
+      if (seasonLabel) seasonLabel.textContent = (window.LITURGY && window.LITURGY.label) || '';
 
       const monthShort = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
       const weekdayShort = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
