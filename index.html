@@ -666,6 +666,7 @@
           showLoginError("Anmeldung fehlgeschlagen: " + error.message);
         }
       }
+      window.signIn = signIn;
 
       async function signOut() {
         await supabaseClient.auth.signOut();
