@@ -21,54 +21,85 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   </head>
-  <body class="text-slate-800 min-h-screen">
-    <main class="max-w-md mx-auto px-4 py-6 sm:py-8 space-y-5">
-      <header class="text-center">
-        <img src="icons/logo-192.png" alt="Ministranten Gurtweil" width="88" height="88" class="mx-auto mb-3 rounded-2xl" />
-        <h1 class="serif text-3xl font-semibold text-slate-900">Messdienst</h1>
-        <p id="sub" class="text-sm text-slate-500 mt-1">Deine Dienste, Abwesenheiten und Anwesenheit an einem Ort.</p>
-      </header>
-
-      <div id="message" role="alert" class="hidden text-sm rounded-lg p-3 border"></div>
-
-      <!-- Anmeldung -->
-      <form id="login-form" class="panel panel-pad space-y-4">
-        <div>
-          <label for="name-select" class="label">Wer bist du?</label>
-          <select id="name-select" required class="field"><option value="">Wird geladen …</option></select>
+  <body class="min-h-screen flex flex-col">
+    <section id="login-screen" class="flex flex-1 flex-col md:flex-row">
+      <div class="login-art md:w-[44%] px-6 py-6 md:p-14 flex flex-col justify-between md:min-h-screen">
+        <div class="relative z-10 flex items-center gap-3">
+          <img src="icons/logo-192.png" alt="" width="52" height="52" class="rounded-xl shrink-0" />
+          <span class="serif text-xl font-semibold">Ministranten Gurtweil</span>
         </div>
-        <div>
-          <label for="pin-input" class="label">Deine PIN</label>
-          <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required placeholder="4 Ziffern" class="field tracking-widest" />
-          <p class="hint mt-1">Die PIN hast du von den Leitern bekommen. PIN vergessen? Frag einfach nach.</p>
+        <div class="relative z-10 hidden md:block">
+          <h1 class="serif text-4xl font-semibold leading-tight max-w-sm">Deine Dienste im Blick</h1>
+          <p class="mt-4 text-slate-300 max-w-sm leading-relaxed">Dienste, Abwesenheiten und Anwesenheit an einem Ort.</p>
         </div>
-        <label class="flex items-start gap-2 text-sm text-slate-600">
-          <input id="remember" type="checkbox" checked class="mt-0.5 rounded accent-[rgb(var(--a600))]" />
-          <span>Auf diesem Gerät merken <span class="block text-xs text-slate-400">Dann musst du dich nächstes Mal nicht neu anmelden. Nicht ankreuzen bei fremden oder gemeinsam genutzten Geräten.</span></span>
-        </label>
-        <button id="login-btn" type="submit" class="btn btn-primary btn-block">Weiter</button>
-      </form>
+      </div>
+      <div class="flex-1 flex items-center justify-center px-5 py-10">
+        <form id="login-form" class="w-full max-w-sm space-y-5">
+          <div>
+            <h2 class="text-3xl font-semibold text-slate-900">Messdienst</h2>
+            <p class="text-sm text-slate-500 mt-1">Melde dich mit deinem Namen und deiner PIN an.</p>
+          </div>
+          <div>
+            <label for="name-select" class="label">Wer bist du?</label>
+            <select id="name-select" required class="field"><option value="">Wird geladen …</option></select>
+          </div>
+          <div>
+            <label for="pin-input" class="label">Deine PIN</label>
+            <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required placeholder="4 Ziffern" class="field tracking-widest" />
+            <p class="hint mt-1">Die PIN hast du von den Leitern bekommen. PIN vergessen? Frag einfach nach.</p>
+          </div>
+          <label class="flex items-start gap-2 text-sm text-slate-600">
+            <input id="remember" type="checkbox" checked class="mt-0.5 rounded accent-[rgb(var(--a600))]" />
+            <span>Auf diesem Gerät merken <span class="block text-xs text-slate-400">Dann musst du dich nächstes Mal nicht neu anmelden. Nicht ankreuzen bei fremden oder gemeinsam genutzten Geräten.</span></span>
+          </label>
+          <button id="login-btn" type="submit" class="btn btn-primary btn-block py-2.5">Weiter</button>
+        </form>
+      </div>
+    </section>
+    <div id="message" role="alert" class="hidden text-sm rounded-lg p-3 border max-w-6xl w-full mx-auto mt-3"></div>
 
-      <!-- Eingeloggt -->
-      <section id="app" class="hidden space-y-5">
-        <div class="flex items-center justify-between gap-3">
-          <p class="min-w-0 text-sm text-slate-600">Angemeldet als <strong id="who" class="text-slate-900"></strong></p>
-          <div class="flex flex-none items-center gap-2">
-            <div id="mini-menu-wrap" class="relative">
-              <button id="menu-toggle" type="button" class="btn btn-secondary btn-sm" aria-label="Menü öffnen" aria-controls="mini-menu" aria-expanded="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                <span>Menü</span>
-              </button>
-              <nav id="mini-menu" class="panel panel-pad absolute right-0 top-full z-30 mt-2 w-56 space-y-2 shadow-lg hidden" aria-label="Bereiche">
-                <button type="button" class="btn btn-secondary btn-block justify-start" data-mini-view="services" aria-current="page">Meine Dienste</button>
-                <button type="button" class="btn btn-secondary btn-block justify-start" data-mini-view="swap">Tauschbörse<span id="swap-badge" class="badge badge-warn ml-auto hidden"></span></button>
-                <button type="button" class="btn btn-secondary btn-block justify-start" data-mini-view="absence">Abwesenheit</button>
-                <button type="button" class="btn btn-secondary btn-block justify-start" data-mini-view="settings">Einstellungen</button>
-              </nav>
-            </div>
-            <button id="logout-btn" type="button" class="text-sm text-slate-500 hover:text-slate-800 underline">Abmelden</button>
+    <!-- Eingeloggt -->
+    <div id="app" class="hidden flex flex-col lg:flex-row flex-1">
+      <aside class="sidebar">
+        <div class="flex items-center gap-3 px-2 pb-8">
+          <img src="icons/logo-192.png" alt="" width="44" height="44" class="rounded-xl shrink-0" />
+          <div class="min-w-0">
+            <p class="serif text-[1.1rem] font-semibold text-white leading-tight">Messdienst</p>
+            <p class="flex items-center gap-2 text-xs text-slate-400 mt-1"><span class="season-dot"></span><span>Ministranten Gurtweil</span></p>
           </div>
         </div>
+        <nav class="flex flex-col gap-1" aria-label="Hauptnavigation">
+          <button type="button" class="nav-item" data-mini-view="services" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Meine Dienste</button>
+          <button type="button" class="nav-item" data-mini-view="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h15l-3-3M20 17H5l3 3"/></svg>Tauschbörse<span id="swap-badge" class="badge badge-warn ml-auto hidden"></span></button>
+          <button type="button" class="nav-item" data-mini-view="absence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7 3v4m10-4v4M3.5 10h17"/></svg>Abwesenheit</button>
+          <button type="button" class="nav-item" data-mini-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1A8 8 0 0 1 7 13l-1.8-.3V9.9L7 9.6a8 8 0 0 1 .9-1.6l-.7-1.7 2.4-1.4 1.1 1.4a8 8 0 0 1 1.8-.3l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 .3 1.8l1.8.3v2.8l-1.8.3a8 8 0 0 1-.3 1.8"/></svg>Einstellungen</button>
+        </nav>
+        <div class="mt-auto pt-6 border-t border-white/10">
+          <p class="px-2 text-xs text-slate-400 truncate">Angemeldet als <span id="who" class="text-white"></span></p>
+          <button id="theme-toggle" type="button" class="nav-item"><span aria-hidden="true">◐</span>Darstellung wechseln</button>
+          <button id="logout-btn" type="button" class="nav-item"><span aria-hidden="true">↪</span>Abmelden</button>
+        </div>
+      </aside>
+      <header class="mobile-top">
+        <div class="flex items-center gap-2.5">
+          <img src="icons/logo-192.png" alt="" width="32" height="32" class="rounded-lg shrink-0" />
+          <span class="serif text-lg font-semibold">Messdienst</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="theme-toggle-mobile" type="button" class="p-2 text-slate-300 hover:text-white" aria-label="Darstellung wechseln">◐</button>
+          <button id="logout-btn-mobile" type="button" class="p-2 -mr-2 text-slate-300 hover:text-white" aria-label="Abmelden">↪</button>
+        </div>
+      </header>
+      <main class="flex-1 min-w-0">
+        <div class="max-w-6xl mx-auto px-3 sm:px-8 py-5 sm:py-6 lg:py-10 pb-28 lg:pb-12">
+          <div class="page-head mb-5">
+            <div>
+              <h1 class="page-title">Messdienst</h1>
+              <p id="sub" class="page-sub">Deine Dienste, Abwesenheiten und Anwesenheit an einem Ort.</p>
+            </div>
+            <p class="text-sm text-slate-600">Angemeldet als <strong id="who-mobile" class="text-slate-900"></strong></p>
+          </div>
+          <section class="space-y-5">
 
         <div id="view-services" class="mini-view space-y-5">
           <!-- Hinweis, solange noch die PIN vom Zettel gilt -->
@@ -202,8 +233,16 @@
             <button id="cal-reset" type="button" class="btn btn-quiet btn-sm mt-2">Neuen Link erzeugen</button>
           </div>
         </div>
-      </section>
-    </main>
+          </section>
+        </div>
+      </main>
+      <nav class="mobile-nav" aria-label="Hauptnavigation">
+        <button type="button" data-mini-view="services" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dienste</button>
+        <button type="button" data-mini-view="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h15l-3-3M20 17H5l3 3"/></svg>Tauschbörse<span id="swap-badge-mobile" class="badge badge-warn hidden"></span></button>
+        <button type="button" data-mini-view="absence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7 3v4m10-4v4M3.5 10h17"/></svg>Abwesenheit</button>
+        <button type="button" data-mini-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1A8 8 0 0 1 7 13l-1.8-.3V9.9L7 9.6a8 8 0 0 1 .9-1.6l-.7-1.7 2.4-1.4 1.1 1.4a8 8 0 0 1 1.8-.3l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 .3 1.8l1.8.3v2.8l-1.8.3a8 8 0 0 1-.3 1.8"/></svg>Mehr</button>
+      </nav>
+    </div>
 
     <div id="modal-sub" class="modal fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
       <div class="modal-card max-w-md w-full max-h-[92vh] overflow-y-auto p-6 space-y-4">
@@ -271,39 +310,17 @@
       function showMiniView(name) {
         miniViews.forEach((view) => {
           $("view-" + view).classList.toggle("hidden", view !== name);
-          const button = document.querySelector(`[data-mini-view="${view}"]`);
-          button.classList.toggle("btn-primary", view === name);
-          button.classList.toggle("btn-secondary", view !== name);
-          if (view === name) button.setAttribute("aria-current", "page");
-          else button.removeAttribute("aria-current");
+          document.querySelectorAll(`[data-mini-view="${view}"]`).forEach((button) => {
+            if (view === name) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+          });
         });
       }
-      function closeMiniMenu() {
-        $("mini-menu").classList.add("hidden");
-        $("menu-toggle").setAttribute("aria-expanded", "false");
-        $("menu-toggle").setAttribute("aria-label", "Menü öffnen");
-      }
-      $("menu-toggle").addEventListener("click", () => {
-        const opening = $("mini-menu").classList.contains("hidden");
-        $("mini-menu").classList.toggle("hidden", !opening);
-        $("menu-toggle").setAttribute("aria-expanded", String(opening));
-        $("menu-toggle").setAttribute("aria-label", opening ? "Menü schließen" : "Menü öffnen");
-      });
       document.querySelectorAll("[data-mini-view]").forEach((button) => {
         button.addEventListener("click", () => {
           showMiniView(button.dataset.miniView);
-          closeMiniMenu();
           if (button.dataset.miniView === "swap" && typeof loadSwap === "function" && session) loadSwap();
         });
-      });
-      document.addEventListener("click", (event) => {
-        if (!$("mini-menu-wrap").contains(event.target)) closeMiniMenu();
-      });
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && $("menu-toggle").getAttribute("aria-expanded") === "true") {
-          closeMiniMenu();
-          $("menu-toggle").focus();
-        }
       });
       $("pin-nudge-link").addEventListener("click", () => {
         showMiniView("settings");
@@ -322,7 +339,7 @@
         const box = $("message");
         if (!text) { box.classList.add("hidden"); return; }
         box.textContent = text;
-        box.className = "text-sm rounded-lg p-3 border " + (kind === "ok" ? "msg-ok" : "msg-bad");
+        box.className = "text-sm rounded-lg p-3 border max-w-6xl w-full mx-auto mt-3 " + (kind === "ok" ? "msg-ok" : "msg-bad");
         box.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
 
@@ -665,9 +682,11 @@
           offers.append(li);
         });
 
-        const badge = $("swap-badge");
-        badge.textContent = pending ? String(pending) : "";
-        badge.classList.toggle("hidden", !pending);
+        ["swap-badge", "swap-badge-mobile"].forEach((id) => {
+          const badge = $(id);
+          badge.textContent = pending ? String(pending) : "";
+          badge.classList.toggle("hidden", !pending);
+        });
       }
 
       async function loadSwap() {
@@ -894,11 +913,11 @@
 
       // ---------- Anmeldung / Abmeldung ----------
       function enterApp(result) {
-        $("login-form").classList.add("hidden");
+        $("login-screen").classList.add("hidden");
         $("app").classList.remove("hidden");
         showMiniView("services");
-        closeMiniMenu();
         $("who").textContent = session.name;
+        $("who-mobile").textContent = session.name;
         const t = todayIso();
         $("von").min = t; $("bis").min = t;
         $("von").value = ""; $("bis").value = ""; $("grund").value = "";
@@ -909,7 +928,6 @@
 
       function leaveApp() {
         session = null;
-        closeMiniMenu();
         forget("abwesenheit-pin");
         $("pin-input").value = "";
         $("app").classList.add("hidden");
@@ -917,13 +935,13 @@
         $("push-card").classList.add("hidden");
         $("anfragen").classList.add("hidden");
         swapMine = {};
-        $("swap-badge").classList.add("hidden");
+        ["swap-badge", "swap-badge-mobile"].forEach((id) => $(id).classList.add("hidden"));
         ["swap-mine-card", "swap-out-card", "swap-done-card"].forEach((id) => $(id).classList.add("hidden"));
         $("swap-offers").innerHTML = "";
         $("signup-card").classList.add("hidden");
         $("checkin-card").classList.add("hidden");
         calUrl = "";
-        $("login-form").classList.remove("hidden");
+        $("login-screen").classList.remove("hidden");
         showMessage("");
       }
 
@@ -1012,7 +1030,8 @@
 
       $("signup-join").addEventListener("click", () => setJoin(true));
       $("signup-leave").addEventListener("click", () => setJoin(false));
-      $("logout-btn").addEventListener("click", leaveApp);
+      ["logout-btn", "logout-btn-mobile"].forEach((id) => $(id).addEventListener("click", leaveApp));
+      ["theme-toggle", "theme-toggle-mobile"].forEach((id) => $(id).addEventListener("click", () => window.cycleTheme()));
 
       (async () => {
         await Promise.all([loadNames(), loadSignupInfo()]);

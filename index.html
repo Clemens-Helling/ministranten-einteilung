@@ -157,6 +157,18 @@
               </div>
               <button onclick="copyAbsenceUrl()" class="btn btn-secondary btn-sm"><span data-icon="copy"></span>Link kopieren</button>
             </div>
+            <div id="leader-mini-link-card" class="panel panel-pad space-y-3">
+              <div>
+                <p class="panel-title">Dein verknüpftes Mini-Profil</p>
+                <p class="hint mt-1">Wähle ein Profil aus. Du kannst genau ein Mini-Profil mit deinem Leiter-Konto verbinden; jedes Profil kann nur einem Konto gehören.</p>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <select id="leader-mini-select" class="field flex-1" aria-label="Mini-Profil auswählen"></select>
+                <button id="leader-mini-save" type="button" onclick="saveMiniLink()" class="btn btn-primary shrink-0">Verknüpfen</button>
+                <button id="leader-mini-absence" type="button" onclick="openAbsenceModal()" class="btn btn-secondary shrink-0">Abwesenheit verwalten</button>
+              </div>
+              <p id="leader-mini-link-status" role="status" class="hint"></p>
+            </div>
             <div class="panel overflow-hidden">
               <table class="table-clean responsive-table">
                 <thead>
@@ -576,7 +588,7 @@
 
       let supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       function createEmptyState() {
-        return { messdiener: [], gottesdienste: [], assignments: {}, confirmedAssignments: {}, confirmationStatsError: null, absences: [], pins: {}, pinChanged: {}, signups: {}, attendance: {}, attendanceKey: null };
+        return { messdiener: [], gottesdienste: [], assignments: {}, confirmedAssignments: {}, confirmationStatsError: null, absences: [], pins: {}, pinChanged: {}, signups: {}, attendance: {}, attendanceKey: null, linkedMiniId: null };
       }
       let state = createEmptyState();
       let activeUserId = null;
@@ -833,6 +845,9 @@
       async function loadDataFromDB() {
         const userId = activeUserId;
         if (!userId) return;
+        const { data: linkedMiniId } = await supabaseClient.rpc('leiter_mini_link');
+        if (activeUserId !== userId) return;
+        state.linkedMiniId = linkedMiniId || null;
         const { data: mData, error: mErr } = await supabaseClient.from("messdiener").select("*");
         const { data: gData } = await supabaseClient.from("gottesdienste").select("*");
         const { data: aData } = await supabaseClient.from("assignments").select("*");
@@ -908,6 +923,7 @@
 
       function renderAll() {
         renderDashboard();
+        renderMiniLinkCard();
         const urlEl = document.getElementById('absence-url');
         if (urlEl) urlEl.textContent = absenceUrl();
 
@@ -918,6 +934,49 @@
         const todayStr = todayString();
         window.reactShell.renderServices(sortGottesdiensteByDate(state.gottesdienste), todayStr, state.signups);
         renderScheduleResults();
+      }
+
+      function renderMiniLinkCard() {
+        const select = document.getElementById('leader-mini-select');
+        if (!select) return;
+        const linked = state.messdiener.find(m => String(m.id) === String(state.linkedMiniId));
+        select.replaceChildren(new Option(state.messdiener.length ? 'Bitte auswählen …' : 'Noch keine Profile vorhanden', ''));
+        state.messdiener
+          .slice()
+          .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+          .forEach(m => select.add(new Option(m.name, String(m.id))));
+        select.value = state.linkedMiniId || '';
+        const save = document.getElementById('leader-mini-save');
+        save.textContent = linked ? 'Verknüpfung ändern' : 'Verknüpfen';
+        save.disabled = !state.messdiener.length;
+        document.getElementById('leader-mini-absence').disabled = !linked;
+        const status = document.getElementById('leader-mini-link-status');
+        status.textContent = linked
+          ? `Verknüpft mit ${linked.name}. Eine neue Auswahl ersetzt diese Verknüpfung.`
+          : 'Noch kein Profil verknüpft. Ohne Verknüpfung kannst du keine Abwesenheit für ein Mini-Profil eintragen.';
+      }
+
+      async function saveMiniLink() {
+        const id = document.getElementById('leader-mini-select').value;
+        const button = document.getElementById('leader-mini-save');
+        const status = document.getElementById('leader-mini-link-status');
+        if (!id) { status.textContent = 'Bitte wähle ein Mini-Profil aus.'; return; }
+        button.disabled = true;
+        status.textContent = '';
+        const { data, error } = await supabaseClient.rpc('leiter_mini_link_set', { p_messdiener_id: id });
+        button.disabled = false;
+        if (error || !data || !data.ok) {
+          status.textContent = error && error.code === 'PGRST202'
+            ? 'Die Verknüpfung ist noch nicht eingerichtet. Bitte supabase/leiter_minis.sql im Supabase-SQL-Editor ausführen.'
+            : data && data.error === 'taken'
+              ? 'Dieses Profil ist bereits mit einem anderen Leiter-Konto verknüpft.'
+              : 'Die Verknüpfung konnte nicht gespeichert werden.';
+          return;
+        }
+        state.linkedMiniId = data.messdiener_id;
+        status.textContent = 'Mini-Profil verknüpft.';
+        renderAll();
+        await loadDataFromDB();
       }
 
       // ---------- Job per RPC auslösen ----------
@@ -1937,15 +1996,12 @@
       }
 
       // ---------- Abwesenheit direkt in der App eintragen (Leiter) ----------
-      // Gleiche Tabelle und gleiche Regeln wie die Mini-Seite (mini.html), nur ohne PIN:
-      // Angemeldete Leiter dürfen die Tabelle "abwesenheiten" laut abwesenheiten.sql ohnehin lesen und ändern.
-      // Leiter wählen ihren eigenen Namen unter den Leitern, Admins können für alle eintragen.
       const ABSENCE_ME_KEY = 'messdiener-absence-me';
       let absencePersonId = null;
 
       function absenceCandidates() {
         return state.messdiener
-          .filter(m => isAdmin() || m.type === 'Senior')
+          .filter(m => isAdmin() || String(m.id) === String(state.linkedMiniId))
           .sort((a, b) => a.name.localeCompare(b.name, 'de'));
       }
 
@@ -1958,7 +2014,9 @@
 
       function openAbsenceModal(preselectId) {
         const list = absenceCandidates();
-        if (list.length === 0) return alert(isAdmin() ? 'Es sind noch keine Messdiener angelegt.' : 'Es sind noch keine Leiter angelegt.');
+        if (list.length === 0) return alert(isAdmin()
+          ? 'Es sind noch keine Messdiener angelegt.'
+          : 'Verknüpfe zuerst ein Mini-Profil im Bereich „Messdiener“.');
         let id = preselectId != null ? String(preselectId) : null;
         if (!id) { try { id = localStorage.getItem(ABSENCE_ME_KEY); } catch (e) {} }
         if (!list.some(m => String(m.id) === String(id))) id = list.length === 1 ? String(list[0].id) : '';
@@ -1969,7 +2027,7 @@
         sel.value = id || '';
         document.getElementById('ab-person-hint').textContent = isAdmin()
           ? 'Als Admin kannst du für alle eintragen.'
-          : 'Wähle deinen Namen. Die Auswahl merkt sich dieses Gerät.';
+          : 'Du kannst Abwesenheiten nur für das mit deinem Leiter-Konto verknüpfte Mini-Profil verwalten.';
 
         const today = todayString();
         const von = document.getElementById('ab-von'), bis = document.getElementById('ab-bis');
@@ -2024,11 +2082,23 @@
 
         const btn = document.getElementById('ab-save');
         btn.disabled = true;
-        const { data, error } = await supabaseClient.from('abwesenheiten').insert([{ messdiener_id: String(id), von, bis, grund }]).select();
+        let rows;
+        if (isAdmin()) {
+          const { data, error } = await supabaseClient.from('abwesenheiten').insert([{ messdiener_id: String(id), von, bis, grund }]).select();
+          if (error) { btn.disabled = false; return alert('Die Abwesenheit konnte nicht gespeichert werden: ' + error.message); }
+          rows = data || [];
+        } else {
+          const { data, error } = await supabaseClient.rpc('leiter_mini_abwesenheit_add', { p_von: von, p_bis: bis, p_grund: grund });
+          if (error || !data || !data.ok) {
+            btn.disabled = false;
+            if (error && error.code === 'PGRST202') return alert('Die Abwesenheitsverwaltung ist noch nicht eingerichtet. Bitte supabase/leiter_minis.sql im Supabase-SQL-Editor ausführen.');
+            return alert(({ dates: 'Bitte prüfe den Abwesenheitszeitraum.', grund: 'Bitte gib einen kurzen Grund an (höchstens 100 Zeichen).', limit: 'Es sind schon 50 Abwesenheiten eingetragen.', nolink: 'Verknüpfe zuerst ein Mini-Profil.', unauthorized: 'Bitte melde dich erneut an.' })[data && data.error] || 'Die Abwesenheit konnte nicht gespeichert werden.');
+          }
+          rows = [data.absence];
+        }
         btn.disabled = false;
-        if (error) return alert('Die Abwesenheit konnte nicht gespeichert werden: ' + error.message);
 
-        state.absences = [...(state.absences || []), ...(data || [])];
+        state.absences = [...(state.absences || []), ...rows];
         saveCache();
         document.getElementById('ab-von').value = ''; document.getElementById('ab-bis').value = ''; document.getElementById('ab-grund').value = '';
         absencePersonId = id;
@@ -2042,8 +2112,16 @@
         const a = (state.absences || []).find(x => String(x.id) === String(absId));
         if (!a || !absenceCandidates().some(m => String(m.id) === String(a.messdiener_id))) return;
         if (!confirm('Diese Abwesenheit löschen?')) return;
-        const { error } = await supabaseClient.from('abwesenheiten').delete().eq('id', a.id);
-        if (error) return alert('Die Abwesenheit konnte nicht gelöscht werden: ' + error.message);
+        if (isAdmin()) {
+          const { error } = await supabaseClient.from('abwesenheiten').delete().eq('id', a.id);
+          if (error) return alert('Die Abwesenheit konnte nicht gelöscht werden: ' + error.message);
+        } else {
+          const { data, error } = await supabaseClient.rpc('leiter_mini_abwesenheit_delete', { p_abs_id: Number(a.id) });
+          if (error || !data || !data.ok) {
+            if (error && error.code === 'PGRST202') return alert('Die Abwesenheitsverwaltung ist noch nicht eingerichtet. Bitte supabase/leiter_minis.sql im Supabase-SQL-Editor ausführen.');
+            return alert('Die Abwesenheit konnte nicht gelöscht werden.');
+          }
+        }
         state.absences = state.absences.filter(x => String(x.id) !== String(absId));
         saveCache();
         renderAll();
