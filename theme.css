@@ -1,4 +1,4 @@
-/* Gemeinsames Design für index.html und abwesenheit.html */
+/* Gemeinsames Design für index.html, mini.html und abwesenheit.html */
 :root {
   --sand: #f1f0ec;
   --paper: #ffffff;
@@ -15,6 +15,8 @@
   --s500: 108 114 128; --s600: 77 85 104; --s700: 54 64 90; --s800: 37 46 72; --s900: 23 31 54;
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+.min-h-screen { min-height: 100vh; min-height: 100dvh; }
 html { -webkit-text-size-adjust: 100%; }
 body { background: var(--sand); color: var(--ink); -webkit-font-smoothing: antialiased; }
 
@@ -148,7 +150,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: rgb(var(--a600)); }
 
 /* ---------- Navigation ---------- */
 .sidebar {
-  width: 17rem; flex: none; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+  width: 17rem; flex: none; position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   padding: 1.5rem 1rem 1.25rem; background: var(--navy); color: #cbd0dc; border-right: 1px solid rgb(var(--gold) / 0.3);
 }
 .nav-item {
@@ -173,8 +175,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: rgb(var(--a600)); }
 }
 .mobile-nav::-webkit-scrollbar { display: none; }
 .mobile-nav button {
-  position: relative; display: flex; flex: 0 0 4.25rem; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
-  min-height: 3.5rem; padding: 0.45rem 0.15rem; white-space: nowrap; font-size: 0.65rem; font-weight: 600; color: var(--muted);
+  position: relative; display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+  min-height: 3.5rem; padding: 0.45rem 0.05rem; text-align: center; line-height: 1.1; overflow-wrap: anywhere; font-size: 0.65rem; font-weight: 600; color: var(--muted);
 }
 .mobile-nav button svg { width: 1.35rem; height: 1.35rem; }
 .mobile-nav button[aria-current="page"] { color: rgb(var(--a700)); }
@@ -252,7 +254,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   main > div { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
   .mobile-top { padding-left: 0.75rem; padding-right: 0.75rem; }
   .mobile-top img { width: 28px; height: 28px; }
-  .mobile-nav button { flex-basis: 3.9rem; }
+  .mobile-nav button { font-size: 0.6rem; letter-spacing: -0.03em; overflow-wrap: normal; }
   .page-title { font-size: 1.5rem; }
 }
 
