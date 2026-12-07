@@ -51,7 +51,7 @@
           h("p", { className: "serif text-[1.1rem] font-semibold text-white leading-tight whitespace-nowrap" }, "Messdiener-Manager"),
           h("p", { className: "flex items-center gap-2 text-xs text-slate-400 mt-1" },
             h("span", { className: "season-dot" }),
-            h("span", null, window.LITURGY ? window.LITURGY.label : "")))),
+            h("span", { id: "season-label" }, window.LITURGY ? window.LITURGY.label : "")))),
       h("nav", { className: "flex flex-col gap-1", "aria-label": "Hauptnavigation" }, h(NavButtons, { tab })),
       h("div", { className: "mt-auto pt-6 border-t border-white/10" },
         h("p", { className: "px-2 text-xs text-slate-400 truncate" }, session && session.user ? session.user.email : ""),
