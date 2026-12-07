@@ -79,9 +79,38 @@
       Datenbank nicht verbunden. Bitte Supabase-Zugangsdaten im Code prüfen.
     </div>
 
-    <!-- Login-Ansicht wird von React gerendert. -->
+    <!-- React ersetzt das Login bei Verfügbarkeit; das HTML bleibt als Fallback erhalten. -->
     <section id="login-screen" class="flex flex-1 flex-col md:flex-row">
-      <div id="login-react-root" class="contents"></div>
+      <div id="login-react-root" class="contents">
+        <div class="login-art md:w-[44%] px-6 py-6 md:p-14 flex flex-col justify-between md:min-h-screen">
+          <div class="relative z-10 flex items-center gap-3">
+            <img src="icons/logo-192.png" alt="" width="52" height="52" class="rounded-xl shrink-0" />
+            <span class="serif text-xl font-semibold">Ministranten Gurtweil</span>
+          </div>
+          <div class="relative z-10 hidden md:block">
+            <h2 class="serif text-4xl font-semibold leading-tight max-w-sm">Dienstpläne für eure Minis</h2>
+            <p class="mt-4 text-slate-300 max-w-sm leading-relaxed">Gottesdienste planen, fair einteilen und Abwesenheiten im Blick behalten.</p>
+          </div>
+        </div>
+        <div class="flex-1 flex items-center justify-center px-5 py-10">
+          <form id="login-form" onsubmit="signIn(event)" class="w-full max-w-sm space-y-5">
+            <div>
+              <h1 class="text-3xl font-semibold text-slate-900">Anmelden</h1>
+              <p class="text-sm text-slate-500 mt-1">Mit deinem Leiter-Konto.</p>
+            </div>
+            <div id="login-error" role="alert" class="hidden text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-3"></div>
+            <div>
+              <label for="login-email" class="label">E-Mail-Adresse</label>
+              <input type="email" id="login-email" autocomplete="username" required class="field" />
+            </div>
+            <div>
+              <label for="login-password" class="label">Passwort</label>
+              <input type="password" id="login-password" autocomplete="current-password" required class="field" />
+            </div>
+            <button id="login-submit" type="submit" class="btn btn-primary btn-block py-2.5">Anmelden</button>
+          </form>
+        </div>
+      </div>
     </section>
 
     <!-- HAUPT-APP -->
@@ -652,18 +681,36 @@
       }
 
       function showLoginError(msg) {
-        if (window.reactShell) window.reactShell.setLoginError(msg);
+        if (window.reactShell) {
+          window.reactShell.setLoginError(msg);
+          return;
+        }
+        const errorElement = document.getElementById('login-error');
+        if (errorElement) {
+          errorElement.textContent = msg;
+          errorElement.classList.remove('hidden');
+        }
       }
 
       async function signIn(event) {
         event.preventDefault();
         const email = document.getElementById("login-email").value.trim();
         const password = document.getElementById("login-password").value;
+        const button = document.getElementById("login-submit");
+        if (!window.reactShell && button) {
+          button.disabled = true;
+          button.textContent = "Anmeldung läuft…";
+        }
         try {
           const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) showLoginError("Anmeldung fehlgeschlagen: " + error.message);
         } catch (error) {
           showLoginError("Anmeldung fehlgeschlagen: " + error.message);
+        } finally {
+          if (!window.reactShell && button) {
+            button.disabled = false;
+            button.textContent = "Anmelden";
+          }
         }
       }
       window.signIn = signIn;
