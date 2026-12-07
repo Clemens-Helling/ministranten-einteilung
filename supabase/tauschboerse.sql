@@ -71,8 +71,11 @@ begin
    where gottesdienst_id = gid and von_id = pid and status = 'offen';
   update public.tausch_vorschlaege set status = 'zurueckgezogen', beantwortet_am = now()
    where gottesdienst_id = gid and von_id = pid and status = 'offen';
-  update public.vertretungen set status = 'vergeben'
-   where gottesdienst_id = gid and von_id = pid and status = 'offen';
+  if to_regclass('public.vertretungen') is not null then
+    execute 'update public.vertretungen set status = ''vergeben''
+              where gottesdienst_id = $1 and von_id = $2 and status = ''offen'''
+      using gid, pid;
+  end if;
 end $$;
 
 revoke all on function public._tb_replace(text, text, jsonb), public._tb_cleanup(text, text) from public, anon, authenticated;
