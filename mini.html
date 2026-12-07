@@ -135,6 +135,7 @@
 
           <div class="panel panel-pad">
             <h2 class="panel-title mb-1">Angebote der anderen</h2>
+            <p class="hint">Du siehst alle offenen Angebote. Dienste, für die du nicht verfügbar bist, sind markiert.</p>
             <ul id="swap-offers" class="divide-y divide-slate-100"></ul>
           </div>
         </div>
@@ -640,12 +641,16 @@
         // Angebote der anderen
         const offers = $("swap-offers");
         offers.innerHTML = "";
-        if (!d.angebote.length) offers.append(el("li", "py-3 text-sm text-slate-500", "Gerade gibt es kein Angebot, bei dem du einspringen könntest."));
+        if (!d.angebote.length) offers.append(el("li", "py-3 text-sm text-slate-500", "Gerade gibt es keine offenen Angebote."));
         d.angebote.forEach((o) => {
           const li = el("li", "py-3 space-y-2");
           li.append(el("p", "text-sm font-semibold text-slate-900", o.modus === "tausch" ? `${o.von} sucht einen Tausch` : `${o.von} gibt einen Dienst ab`));
           li.append(el("p", "text-sm text-slate-600", slotText(o)));
-          if (o.modus === "abgeben") {
+          const verfuegbar = o.verfuegbar !== false;
+          if (!verfuegbar) {
+            li.append(el("p", "badge badge-warn inline-flex", "Für dich nicht verfügbar"));
+            if (o.vorgeschlagen.length) li.append(el("p", "hint", "Dein Tausch-Vorschlag wartet auf Antwort."));
+          } else if (o.modus === "abgeben") {
             const take = swapBtn("Übernehmen", "btn btn-primary btn-sm", () => {
               if (!confirm(`Möchtest du den Dienst am ${whenText(o)} übernehmen?`)) return;
               swapCall("tb_take", { p_offer: o.id }, "Danke! Der Dienst gehört jetzt dir.", [take]);
