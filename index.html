@@ -575,7 +575,10 @@
       const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrZWNjbnFxdXF3c3piamhkZnFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NjYwNzcsImV4cCI6MjEwODM0MjA3N30.FhbXCHfHV0H0vBp5GVF9J-vADXJ65eJ61-OMjQ2-PpY";
 
       let supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      let state = { messdiener: [], gottesdienste: [], assignments: {}, confirmedAssignments: {}, confirmationStatsError: null, absences: [], pins: {}, pinChanged: {}, signups: {}, attendance: {}, attendanceKey: null };
+      function createEmptyState() {
+        return { messdiener: [], gottesdienste: [], assignments: {}, confirmedAssignments: {}, confirmationStatsError: null, absences: [], pins: {}, pinChanged: {}, signups: {}, attendance: {}, attendanceKey: null };
+      }
+      let state = createEmptyState();
       let activeUserId = null;
 
       // Hinweise erscheinen unten als kurze Meldung statt als Browser-Fenster
@@ -733,12 +736,17 @@
         if (abs) abs.style.display = isAdmin() ? '' : 'none';
       }
       async function loadRole() {
+        const userId = activeUserId;
+        if (!userId) return;
+        let role;
         try {
           const { data, error } = await supabaseClient.rpc('my_role');
           // Ohne eingerichtete Rollen-Funktion bleibt alles wie bisher (Admin), sonst wäre man ausgesperrt
-          userRole = error ? 'admin' : (data === 'admin' ? 'admin' : 'leiter');
-        } catch (e) { userRole = 'admin'; }
-        applyRole();
+          role = error ? 'admin' : (data === 'admin' ? 'admin' : 'leiter');
+        } catch (e) { role = 'admin'; }
+        if (activeUserId !== userId) return;
+        userRole = role;
+        renderAll();
       }
 
       // Auth Überwachung
@@ -747,35 +755,51 @@
         const appContent = document.getElementById("app-content");
 
         if (session) {
-          if (window.reactShell) window.reactShell.setSession(session);
-          loginScreen.classList.add("hidden");
-          appContent.classList.remove("hidden");
-          appContent.classList.add("flex");
-          
           if (activeUserId !== session.user.id) {
             activeUserId = session.user.id;
+            userRole = 'leiter';
+            state = createEmptyState();
+            applyRole();
+
             // Zuletzt gesehenen Stand sofort zeigen, danach frisch laden
             const c = loadCache();
             if (c) {
               state.messdiener = c.messdiener || []; state.gottesdienste = c.gottesdienste || []; state.assignments = c.assignments || {};
               state.confirmedAssignments = c.confirmedAssignments || {};
               state.absences = c.absences || []; state.signups = c.signups || {}; state.attendance = c.attendance || {};
-              renderAll();
             }
-            loadRole().then(loadDataFromDB);
+            renderAll();
+            const userId = activeUserId;
+            loadRole().then(() => {
+              if (activeUserId === userId) return loadDataFromDB();
+            });
             // Verknüpfung vom App-Symbol (z. B. index.html#anwesenheit)
             const wanted = location.hash.slice(1);
             if (['messdiener', 'gottesdienste', 'einteilung', 'anwesenheit', 'vorlagen', 'export'].includes(wanted)) switchTab(wanted);
           }
+          if (window.reactShell) window.reactShell.setSession(session);
+          loginScreen.classList.add("hidden");
+          appContent.classList.remove("hidden");
+          appContent.classList.add("flex");
         } else {
-          if (window.reactShell) window.reactShell.setSession(null);
+          const hadActiveUser = activeUserId !== null;
           activeUserId = null;
           userRole = 'leiter';
           clearCache(); setOffline(null);
           appContent.classList.add("hidden");
           appContent.classList.remove("flex");
           loginScreen.classList.remove("hidden");
-          state = { messdiener: [], gottesdienste: [], assignments: {}, confirmedAssignments: {}, confirmationStatsError: null, absences: [], pins: {}, pinChanged: {}, signups: {}, attendance: {}, attendanceKey: null };
+          state = createEmptyState();
+          if (window.reactShell) {
+            window.reactShell.setSession(null);
+            window.reactShell.setRole(userRole);
+            window.reactShell.setLoginError("");
+            window.reactShell.setLoginPending(false);
+          }
+          if (hadActiveUser) {
+            renderAll();
+            switchTab('dashboard');
+          }
         }
       });
 
@@ -807,6 +831,8 @@
       }
 
       async function loadDataFromDB() {
+        const userId = activeUserId;
+        if (!userId) return;
         const { data: mData, error: mErr } = await supabaseClient.from("messdiener").select("*");
         const { data: gData } = await supabaseClient.from("gottesdienste").select("*");
         const { data: aData } = await supabaseClient.from("assignments").select("*");
@@ -818,6 +844,7 @@
         const { data: attData } = await supabaseClient.from("anwesenheit").select("gottesdienst_id, messdiener_id, zeit, quelle");
         const { data: confirmedData, error: confirmedErr } = await supabaseClient.from("einteilung_statistik").select("*");
         const { data: setData } = await supabaseClient.from("einstellungen").select("schluessel, wert").eq("schluessel", "sakristei_key");
+        if (activeUserId !== userId) return;
         state.confirmationStatsError = confirmedErr ? confirmedErr.message : null;
         state.attendance = {};
         (attData || []).forEach(r => { (state.attendance[String(r.gottesdienst_id)] = state.attendance[String(r.gottesdienst_id)] || {})[String(r.messdiener_id)] = { zeit: r.zeit, quelle: r.quelle }; });
