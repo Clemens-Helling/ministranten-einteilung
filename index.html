@@ -11,6 +11,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS Client CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- React renders the responsive app shell and data tables without a build step. -->
+    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
     <!-- Gemeinsames Design (Farben nach Kirchenjahr, Schriften) -->
     <script src="theme.js"></script>
     <script src="qrcode.js"></script>
@@ -76,82 +79,14 @@
       Datenbank nicht verbunden. Bitte Supabase-Zugangsdaten im Code prüfen.
     </div>
 
-    <!-- LOGIN-BILDSCHIRM -->
+    <!-- Login-Ansicht wird von React gerendert. -->
     <section id="login-screen" class="flex flex-1 flex-col md:flex-row">
-      <div class="login-art md:w-[44%] px-6 py-6 md:p-14 flex flex-col justify-between md:min-h-screen">
-        <div class="relative z-10 flex items-center gap-3">
-          <img src="icons/logo-192.png" alt="" width="52" height="52" class="rounded-xl shrink-0" />
-          <span class="serif text-xl font-semibold">Ministranten Gurtweil</span>
-        </div>
-        <svg class="absolute right-[-5rem] top-28 w-[22rem] max-w-none opacity-40 hidden md:block" viewBox="0 0 200 240" fill="none" stroke="rgb(181 138 42)" stroke-width="1.2" aria-hidden="true">
-          <path d="M20 236V100a80 80 0 0 1 160 0v136z"/><path d="M42 236V102a58 58 0 0 1 116 0v134z"/><path d="M64 236V104a36 36 0 0 1 72 0v132z"/>
-          <path d="M100 140v70M80 168h40" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <div class="relative z-10 hidden md:block">
-          <h2 class="serif text-4xl font-semibold leading-tight max-w-sm">Dienstpläne für eure Minis</h2>
-          <p class="mt-4 text-slate-300 max-w-sm leading-relaxed">Gottesdienste planen, fair einteilen und Abwesenheiten im Blick behalten.</p>
-        </div>
-      </div>
-      <div class="flex-1 flex items-center justify-center px-5 py-10">
-        <form id="login-form" onsubmit="signIn(event)" class="w-full max-w-sm space-y-5">
-          <div>
-            <h1 class="text-3xl font-semibold text-slate-900">Anmelden</h1>
-            <p class="text-sm text-slate-500 mt-1">Mit deinem Leiter-Konto.</p>
-          </div>
-          <div id="login-error" role="alert" class="hidden text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-3"></div>
-          <div>
-            <label for="login-email" class="label">E-Mail-Adresse</label>
-            <input type="email" id="login-email" autocomplete="username" required class="field" />
-          </div>
-          <div>
-            <label for="login-password" class="label">Passwort</label>
-            <input type="password" id="login-password" autocomplete="current-password" required class="field" />
-          </div>
-          <button id="login-submit" type="submit" class="btn btn-primary btn-block py-2.5">Anmelden</button>
-        </form>
-      </div>
+      <div id="login-react-root" class="contents"></div>
     </section>
 
     <!-- HAUPT-APP -->
     <div id="app-content" class="hidden flex-col lg:flex-row flex-1">
-      <!-- Seitenleiste (Desktop) -->
-      <aside class="sidebar">
-        <div class="flex items-center gap-3 px-2 pb-8">
-          <img src="icons/logo-192.png" alt="" width="44" height="44" class="rounded-xl shrink-0" />
-          <div class="min-w-0">
-            <p class="serif text-[1.1rem] font-semibold text-white leading-tight whitespace-nowrap">Messdiener-Manager</p>
-            <p class="flex items-center gap-2 text-xs text-slate-400 mt-1"><span class="season-dot"></span><span id="season-label"></span></p>
-          </div>
-        </div>
-        <nav class="flex flex-col gap-1" aria-label="Hauptnavigation">
-          <button class="nav-item" data-tab="dashboard" aria-current="page" onclick="switchTab('dashboard')"><span data-icon="home"></span>Übersicht</button>
-          <button class="nav-item" data-tab="messdiener" onclick="switchTab('messdiener')"><span data-icon="users"></span>Messdiener</button>
-          <button class="nav-item" data-tab="gottesdienste" onclick="switchTab('gottesdienste')"><span data-icon="calendar"></span>Gottesdienste</button>
-          <button class="nav-item" data-tab="einteilung" onclick="switchTab('einteilung')"><span data-icon="checklist"></span>Einteilung</button>
-          <button class="nav-item" data-tab="anwesenheit" onclick="switchTab('anwesenheit')"><span data-icon="check"></span>Anwesenheit</button>
-          <button class="nav-item" data-tab="vorlagen" onclick="switchTab('vorlagen')"><span data-icon="layout"></span>Vorlagen</button>
-          <button class="nav-item" data-tab="export" onclick="switchTab('export')"><span data-icon="export"></span>Export</button>
-        </nav>
-        <div class="mt-auto pt-6 border-t border-white/10">
-          <p id="signed-in-email" class="px-2 text-xs text-slate-400 truncate"></p>
-          <p id="role-label" class="px-2 text-xs text-slate-500 mb-2"></p>
-          <button class="nav-item" onclick="changeOwnPassword()"><span data-icon="key"></span>Passwort ändern</button>
-          <button class="nav-item" onclick="cycleTheme()"><span data-icon="contrast"></span><span id="theme-label">Darstellung</span></button>
-          <button class="nav-item" onclick="signOut()"><span data-icon="logout"></span>Abmelden</button>
-        </div>
-      </aside>
-
-      <!-- Kopfzeile (Handy) -->
-      <header class="mobile-top">
-        <div class="flex items-center gap-2.5">
-          <img src="icons/logo-192.png" alt="" width="32" height="32" class="rounded-lg shrink-0" />
-          <span class="serif text-lg font-semibold">Messdiener-Manager</span>
-        </div>
-        <div class="flex items-center">
-          <button onclick="cycleTheme(); toast('Darstellung: ' + {auto: 'Automatisch', light: 'Hell', dark: 'Dunkel'}[getThemeMode()])" class="p-2 text-slate-300 hover:text-white" aria-label="Darstellung wechseln"><span data-icon="contrast"></span></button>
-          <button onclick="signOut()" class="p-2 -mr-2 text-slate-300 hover:text-white" aria-label="Abmelden"><span data-icon="logout"></span></button>
-        </div>
-      </header>
+      <div id="react-shell-root" class="contents"></div>
 
       <!-- Inhalt -->
       <main class="flex-1 min-w-0">
@@ -360,15 +295,6 @@
       </main>
 
       <!-- Navigation (Handy) -->
-      <nav class="mobile-nav" aria-label="Hauptnavigation">
-        <button data-tab="dashboard" aria-current="page" onclick="switchTab('dashboard')"><span data-icon="home"></span>Start</button>
-        <button data-tab="messdiener" onclick="switchTab('messdiener')"><span data-icon="users"></span>Minis</button>
-        <button data-tab="gottesdienste" onclick="switchTab('gottesdienste')"><span data-icon="calendar"></span>Messen</button>
-        <button data-tab="einteilung" onclick="switchTab('einteilung')"><span data-icon="checklist"></span>Planen</button>
-        <button data-tab="anwesenheit" onclick="switchTab('anwesenheit')"><span data-icon="check"></span>Dabei</button>
-        <button data-tab="vorlagen" onclick="switchTab('vorlagen')"><span data-icon="layout"></span>Vorlagen</button>
-        <button data-tab="export" onclick="switchTab('export')"><span data-icon="export"></span>Export</button>
-      </nav>
     </div>
 
     <!-- MODAL: MESSDIENER -->
@@ -614,6 +540,7 @@
     <div id="pdf-print-area" class="hidden"></div>
 
     <!-- JAVASCRIPT -->
+    <script src="app.js"></script>
     <script>
       const SUPABASE_URL = "https://wkeccnqquqwszbjhdfqo.supabase.co";
       const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrZWNjbnFxdXF3c3piamhkZnFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NjYwNzcsImV4cCI6MjEwODM0MjA3N30.FhbXCHfHV0H0vBp5GVF9J-vADXJ65eJ61-OMjQ2-PpY";
@@ -725,27 +652,17 @@
       }
 
       function showLoginError(msg) {
-        const err = document.getElementById("login-error");
-        err.textContent = msg;
-        err.classList.remove("hidden");
+        if (window.reactShell) window.reactShell.setLoginError(msg);
       }
 
       async function signIn(event) {
         event.preventDefault();
         const email = document.getElementById("login-email").value.trim();
         const password = document.getElementById("login-password").value;
-        const btn = document.getElementById("login-submit");
-
-        document.getElementById("login-error").classList.add("hidden");
-        btn.disabled = true;
-        btn.textContent = "Anmeldung läuft…";
-
-        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-
-        btn.disabled = false;
-        btn.textContent = "Anmelden";
-
-        if (error) {
+        try {
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) showLoginError("Anmeldung fehlgeschlagen: " + error.message);
+        } catch (error) {
           showLoginError("Anmeldung fehlgeschlagen: " + error.message);
         }
       }
@@ -759,6 +676,7 @@
       let userRole = 'leiter';
       function isAdmin() { return userRole === 'admin'; }
       function applyRole() {
+        if (window.reactShell) window.reactShell.setRole(userRole);
         document.querySelectorAll('.admin-only').forEach(el => { el.style.display = isAdmin() ? '' : 'none'; });
         const label = document.getElementById('role-label');
         if (label) label.textContent = isAdmin() ? 'Admin' : 'Leiter';
@@ -780,10 +698,10 @@
         const appContent = document.getElementById("app-content");
 
         if (session) {
+          if (window.reactShell) window.reactShell.setSession(session);
           loginScreen.classList.add("hidden");
           appContent.classList.remove("hidden");
           appContent.classList.add("flex");
-          document.getElementById("signed-in-email").textContent = session.user.email;
           
           if (activeUserId !== session.user.id) {
             activeUserId = session.user.id;
@@ -801,6 +719,7 @@
             if (['messdiener', 'gottesdienste', 'einteilung', 'anwesenheit', 'vorlagen', 'export'].includes(wanted)) switchTab(wanted);
           }
         } else {
+          if (window.reactShell) window.reactShell.setSession(null);
           activeUserId = null;
           userRole = 'leiter';
           clearCache(); setOffline(null);
@@ -896,6 +815,7 @@
       }
 
       function switchTab(tabId) {
+        if (window.reactShell) window.reactShell.setTab(tabId);
         ['dashboard', 'messdiener', 'gottesdienste', 'einteilung', 'anwesenheit', 'vorlagen', 'export'].forEach(t => {
           document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabId);
         });
@@ -915,39 +835,12 @@
         const urlEl = document.getElementById('absence-url');
         if (urlEl) urlEl.textContent = absenceUrl();
 
-        const dayOrder = [1, 2, 3, 4, 5, 6, 0];
-        const admin = isAdmin();
-        document.getElementById('messdiener-table-body').innerHTML = state.messdiener.map(m => {
-          const days = dayOrder.filter(d => (m.days || []).includes(d)).map(d => `<span class="daychip" title="${dayNames[d]}">${weekdayShort[d]}</span>`).join('');
-          const pin = state.pins[String(m.id)];
-          return `
-          <tr ${admin ? `onclick="openMessdienerModal('${m.id}')" title="Zum Bearbeiten klicken"` : 'style="cursor:default"'}>
-            <td data-label="Name" class="font-semibold text-slate-900">${escHtml(m.name)}</td>
-            <td data-label="Rolle"><span class="inline-flex items-center gap-2"><span class="dot ${m.type === 'Senior' ? 'dot-senior' : 'dot-junior'}"></span>${m.type === 'Senior' ? 'Leiter' : 'Kind'}</span></td>
-            <td data-label="Verfügbar"><span class="inline-flex flex-wrap gap-1">${days || '<span class="text-slate-400">–</span>'}</span></td>
-            <td data-label="Zusammen mit">${partnerNames(m) || '<span class="text-slate-400">–</span>'}</td>
-            <td data-label="PIN" class="admin-only" onclick="event.stopPropagation()">${pinCellHtml(m.id)}</td>
-            <td class="text-right cell-actions admin-only"><button onclick="event.stopPropagation(); deleteMessdiener('${m.id}')" class="btn btn-danger btn-sm">Löschen</button></td>
-          </tr>`;
-        }).join('') || '<tr style="cursor:default"><td class="text-slate-500" style="padding:1.5rem 1rem">Noch keine Messdiener angelegt.' + (admin ? ' Lege den ersten mit „Messdiener hinzufügen" an.' : '') + '</td></tr>';
-
+        window.reactShell.renderPeople(state.messdiener, isAdmin(), state.pins, state.pinChanged);
         applyRole();
 
-        // Gottesdienste sortiert ausgeben
+        // Die Gottesdienstliste wird gemeinsam mit der Minis-Liste durch React aktualisiert.
         const todayStr = todayString();
-        const sortedGottesdienste = sortGottesdiensteByDate(state.gottesdienste);
-        document.getElementById('gottesdienst-table-body').innerHTML = sortedGottesdienste.map(g => {
-          const past = g.date < todayStr;
-          return `
-          <tr onclick="openGottesdienstEdit('${g.id}')" title="Zum Bearbeiten klicken" class="${past ? 'text-slate-500' : ''}">
-            <td data-label="Datum"><span class="inline-flex items-center gap-3">${leafHtml(g.date, { special: isSpecialService(g) })}<span class="whitespace-nowrap">${formatTimeShort(g.time)}</span></span></td>
-            <td data-label="Anlass" class="font-semibold ${past ? '' : 'text-slate-900'}">${escHtml(g.title)}${g.anmeldung_token && !past ? `<span class="block text-xs font-normal text-slate-500">${(state.signups[String(g.id)] || []).length} per Link angemeldet</span>` : ''}</td>
-            <td data-label="Benötigt">mind. ${g.seniors} Leiter, ${g.juniors} weitere Minis</td>
-            <td data-label="Status">${past ? '<span class="text-sm text-slate-400">Vergangen</span>' : statusBadge(serviceStatus(g))}</td>
-            <td class="text-right cell-actions"><button onclick="event.stopPropagation(); deleteGottesdienst('${g.id}')" class="btn btn-danger btn-sm">Löschen</button></td>
-          </tr>`;
-        }).join('') || '<tr style="cursor:default"><td class="text-slate-500" style="padding:1.5rem 1rem">Noch keine Gottesdienste geplant. Lege den ersten mit „Gottesdienst hinzufügen" an.</td></tr>';
-
+        window.reactShell.renderServices(sortGottesdiensteByDate(state.gottesdienste), todayStr, state.signups);
         renderScheduleResults();
       }
 
