@@ -79,6 +79,19 @@
     const [pending, setPending] = React.useState(false);
     const [error, setError] = React.useState("");
     setLoginState = { setPending, setError };
+    async function submit(event) {
+      event.preventDefault();
+      setPending(true);
+      setError("");
+      try {
+        if (typeof window.signIn !== "function") throw new Error("Die Anmeldefunktion ist nicht verfügbar.");
+        await window.signIn(event);
+      } catch (error) {
+        setError("Anmeldung fehlgeschlagen: " + (error && error.message ? error.message : String(error)));
+      } finally {
+        setPending(false);
+      }
+    }
     return h(React.Fragment, null,
       h("div", { className: "login-art md:w-[44%] px-6 py-6 md:p-14 flex flex-col justify-between md:min-h-screen" },
         h("div", { className: "relative z-10 flex items-center gap-3" },
@@ -91,7 +104,7 @@
           h("h2", { className: "serif text-4xl font-semibold leading-tight max-w-sm" }, "Dienstpläne für eure Minis"),
           h("p", { className: "mt-4 text-slate-300 max-w-sm leading-relaxed" }, "Gottesdienste planen, fair einteilen und Abwesenheiten im Blick behalten."))),
       h("div", { className: "flex-1 flex items-center justify-center px-5 py-10" },
-        h("form", { id: "login-form", className: "w-full max-w-sm space-y-5", onSubmit: (event) => { event.preventDefault(); setPending(true); setError(""); window.signIn(event).finally(() => setPending(false)); } },
+        h("form", { id: "login-form", className: "w-full max-w-sm space-y-5", onSubmit: submit },
           h("div", null, h("h1", { className: "text-3xl font-semibold text-slate-900" }, "Anmelden"), h("p", { className: "text-sm text-slate-500 mt-1" }, "Mit deinem Leiter-Konto.")),
           error ? h("div", { id: "login-error", role: "alert", className: "text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-3" }, error) : null,
           h("div", null, h("label", { htmlFor: "login-email", className: "label" }, "E-Mail-Adresse"), h("input", { type: "email", id: "login-email", autoComplete: "username", required: true, className: "field" })),
