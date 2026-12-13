@@ -71,8 +71,11 @@ begin
    where gottesdienst_id = gid and von_id = pid and status = 'offen';
   update public.tausch_vorschlaege set status = 'zurueckgezogen', beantwortet_am = now()
    where gottesdienst_id = gid and von_id = pid and status = 'offen';
-  update public.vertretungen set status = 'vergeben'
-   where gottesdienst_id = gid and von_id = pid and status = 'offen';
+  if to_regclass('public.vertretungen') is not null then
+    execute 'update public.vertretungen set status = ''vergeben''
+              where gottesdienst_id = $1 and von_id = $2 and status = ''offen'''
+      using gid, pid;
+  end if;
 end $$;
 
 revoke all on function public._tb_replace(text, text, jsonb), public._tb_cleanup(text, text) from public, anon, authenticated;
@@ -85,11 +88,12 @@ begin
   chk := public._mini_pin_check(p_id, p_pin);
   if chk <> 'ok' then return jsonb_build_object('ok', false, 'error', chk); end if;
   return jsonb_build_object('ok', true,
-    -- Angebote anderer, bei denen ich einspringen könnte
+    -- Alle offenen Angebote anderer, mit persönlicher Eignungsmarkierung
     'angebote', (select coalesce(jsonb_agg(x order by x ->> 'datum', x ->> 'zeit'), '[]'::jsonb) from (
         select jsonb_build_object(
                  'id', o.id, 'gottesdienst_id', o.gottesdienst_id, 'modus', o.modus,
                  'von', public._sv_kurz(m.name), 'titel', g.title, 'datum', g.date::text, 'zeit', nullif(g.time::text, ''),
+                 'verfuegbar', public._sv_eligible(o.gottesdienst_id, p_id, s.slot, g.date::date),
                  'optionen', case when o.modus <> 'tausch' then '[]'::jsonb else (
                     select coalesce(jsonb_agg(jsonb_build_object(
                              'gottesdienst_id', g2.id::text, 'titel', g2.title, 'datum', g2.date::text, 'zeit', nullif(g2.time::text, ''))
@@ -108,7 +112,7 @@ begin
           join public.messdiener m on m.id::text = o.von_id
          cross join lateral (select public._sv_slot(o.gottesdienst_id, o.von_id) as slot) s
          where o.status = 'offen' and o.von_id <> p_id and g.date::date >= heute and s.slot is not null
-           and public._sv_eligible(o.gottesdienst_id, p_id, s.slot, g.date::date)) t),
+        ) t),
     -- Meine eigenen offenen Angebote samt Tausch-Vorschlägen
     'meine', (select coalesce(jsonb_agg(x order by x ->> 'datum', x ->> 'zeit'), '[]'::jsonb) from (
         select jsonb_build_object(
