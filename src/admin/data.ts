@@ -74,6 +74,10 @@ export function switchTab(tab: TabId): void {
   window.scrollTo({ top: 0 });
 }
 
+export function openStatistikModal(kind: 'einteilung' | 'zuverlaessigkeit'): void {
+  setState({ modal: { type: 'statistik', kind, seq: nextSeq() } });
+}
+
 export function closeModals(): void {
   setState({ modal: null });
 }
@@ -100,6 +104,7 @@ export async function loadDataFromDB(): Promise<void> {
   const { data: signData } = await supabase.from('anmeldungen').select('gottesdienst_id, messdiener_id');
   const { data: attData } = await supabase.from('anwesenheit').select('gottesdienst_id, messdiener_id, zeit, quelle');
   const { data: confirmedData, error: confirmedErr } = await supabase.from('einteilung_statistik').select('*');
+  const { data: correctionData } = await supabase.from('statistik_korrekturen').select('*');
   const { data: setData } = await supabase.from('einstellungen').select('schluessel, wert').eq('schluessel', 'sakristei_key');
 
   const attendance: Record<string, Record<string, AttendanceRecord>> = {};
@@ -110,8 +115,11 @@ export async function loadDataFromDB(): Promise<void> {
   (signData || []).forEach((r) => {
     (signups[String(r.gottesdienst_id)] = signups[String(r.gottesdienst_id)] || []).push(String(r.messdiener_id));
   });
+  const statistikKorrekturen: Record<string, import('./types').StatistikKorrektur> = {};
+  (correctionData || []).forEach((item) => { statistikKorrekturen[String(item.messdiener_id)] = item as import('./types').StatistikKorrektur; });
   setState({
     confirmationStatsError: confirmedErr ? confirmedErr.message : null,
+    statistikKorrekturen,
     attendance,
     attendanceKey: (setData && setData[0]) ? (setData[0] as { wert: string }).wert : null,
     signups,

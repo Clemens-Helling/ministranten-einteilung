@@ -1,5 +1,5 @@
 // Automatische Einteilung: Fairness-Zählung, Partnergruppen und Auswahl (reine Funktionen).
-import type { Abwesenheit, Assignment, ConfirmedAssignment, Gottesdienst, Messdiener, Templates } from '../types';
+import type { Abwesenheit, Assignment, ConfirmedAssignment, Gottesdienst, Messdiener, StatistikKorrektur, Templates } from '../types';
 import { isAvailableOn, partnerIds } from './availability';
 import { getAutoTemplateForDate } from './templates';
 
@@ -72,6 +72,7 @@ export interface AutoAssignInput {
   absences: Abwesenheit[];
   assignments: Record<string, Assignment>;
   confirmedAssignments: Record<string, ConfirmedAssignment>;
+  statistikKorrekturen: Record<string, StatistikKorrektur>;
   templates: Templates;
   /** Gottesdienste im Zeitraum, nach Datum sortiert (nicht leer). */
   targets: Gottesdienst[];
@@ -79,11 +80,14 @@ export interface AutoAssignInput {
 }
 
 /** Fairness-Zähler vorbereiten: bestätigte Einsätze der letzten/nächsten 16 Wochen und bereits gesetzte Minis. */
-export function buildCounts(input: Pick<AutoAssignInput, 'messdiener' | 'assignments' | 'confirmedAssignments' | 'targets'>) {
-  const { messdiener, assignments, confirmedAssignments, targets } = input;
+export function buildCounts(input: Pick<AutoAssignInput, 'messdiener' | 'assignments' | 'confirmedAssignments' | 'statistikKorrekturen' | 'targets'>) {
+  const { messdiener, assignments, confirmedAssignments, statistikKorrekturen, targets } = input;
   const counts: Record<string, number> = {};
   const last: Record<string, string> = {}; // Datum des letzten Einsatzes je Mini
-  messdiener.forEach((m) => { counts[m.id] = 0; });
+  messdiener.forEach((m) => {
+    const id = String(m.id);
+    counts[id] = Math.max(0, statistikKorrekturen[id]?.einsatz_korrektur || 0);
+  });
 
   // Alle bestätigten Einsätze des Verlaufs zählen mit. Das engere bisherige
   // 16-Wochen-Fenster führte dazu, dass Einteilungen aus früheren Zeiträumen

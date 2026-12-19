@@ -511,6 +511,7 @@ export async function runAutoAssign(): Promise<void> {
     absences: s.absences,
     assignments: s.assignments,
     confirmedAssignments: s.confirmedAssignments,
+    statistikKorrekturen: s.statistikKorrekturen,
     templates: s.templates,
     targets,
     allMinis: s.assignAll,

@@ -87,6 +87,13 @@ export type Templates = Record<TemplateKey, Template>;
 export type TabId = 'dashboard' | 'messdiener' | 'gottesdienste' | 'einteilung' | 'anwesenheit' | 'vorlagen' | 'export';
 
 /** Zeile der Zuverlässigkeits-Statistik. */
+export interface StatistikKorrektur {
+  messdiener_id: string;
+  einsatz_korrektur: number;
+  geplant_korrektur: number;
+  da_korrektur: number;
+}
+
 export interface AttendanceStatRow {
   m: Messdiener;
   planned: number;

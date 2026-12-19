@@ -1,7 +1,7 @@
 import { useApp } from '../store';
 import { Icon, Leaf } from '../components/Icon';
 import { copyAttendanceUrl, attendanceUrl, resetAttendanceKey } from '../actions';
-import { openGottesdienstEdit } from '../data';
+import { openGottesdienstEdit, openStatistikModal } from '../data';
 import { printAttendanceQr } from '../components/print';
 import { qrSvg } from '../../lib/qr';
 import { formatTimeShort, todayString } from '../logic/dates';
@@ -14,7 +14,7 @@ export function Anwesenheit() {
   const admin = s.role === 'admin';
   const url = attendanceUrl();
   const today = todayString();
-  const { rows, countedServices } = computeAttendanceStats(s.messdiener, s.gottesdienste, s.confirmedAssignments, s.attendance, today);
+  const { rows, countedServices } = computeAttendanceStats(s.messdiener, s.gottesdienste, s.confirmedAssignments, s.attendance, today, s.statistikKorrekturen);
   const recent = s.gottesdienste.filter((g) => g.date <= today).slice(-12).reverse();
 
   const sub = s.confirmationStatsError
@@ -54,7 +54,10 @@ export function Anwesenheit() {
       </div>
       <div className="panel overflow-hidden">
         <div className="px-5 pt-5 pb-3">
-          <p className="panel-title">Zuverlässigkeit</p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="panel-title">Zuverlässigkeit</p>
+            {admin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => openStatistikModal('zuverlaessigkeit')}>Bearbeiten</button>}
+          </div>
           <p className="hint mt-1">{sub}</p>
         </div>
         <table className="table-clean responsive-table">

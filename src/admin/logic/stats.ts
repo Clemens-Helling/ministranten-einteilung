@@ -1,5 +1,5 @@
 // Statistik: Anwesenheit (Zuverlässigkeit) und Einsätze pro Mini (Dashboard).
-import type { AttendanceRecord, AttendanceStatRow, ConfirmedAssignment, Gottesdienst, Messdiener } from '../types';
+import type { AttendanceRecord, AttendanceStatRow, ConfirmedAssignment, Gottesdienst, Messdiener, StatistikKorrektur } from '../types';
 import { addDaysIso } from './dates';
 
 export type AttendanceMap = Record<string, Record<string, AttendanceRecord>>;
@@ -19,6 +19,7 @@ export function computeAttendanceStats(
   confirmed: Record<string, ConfirmedAssignment>,
   attendance: AttendanceMap,
   today: string,
+  korrekturen: Record<string, StatistikKorrektur> = {},
 ): { rows: AttendanceStatRow[]; countedServices: number } {
   const limitIso = addDaysIso(today, -90);
   const withAttendance = new Set<string>();
@@ -39,6 +40,9 @@ export function computeAttendanceStats(
       const assigned = peopleOf(confirmed[gid]).includes(id);
       if (assigned) { planned++; if (was) came++; } else if (was) extra++;
     });
+    const k = korrekturen[id];
+    planned = Math.max(0, planned + (k?.geplant_korrektur || 0));
+    came = Math.max(0, came + (k?.da_korrektur || 0));
     return { m, planned, came, extra };
   }).filter((r) => r.planned || r.extra)
     .sort((a, b) => (a.planned ? a.came / a.planned : 2) - (b.planned ? b.came / b.planned : 2) || a.m.name.localeCompare(b.m.name));
@@ -63,6 +67,7 @@ export function confirmedRanking(
   messdiener: Messdiener[],
   _upcoming: Gottesdienst[],
   confirmed: Record<string, ConfirmedAssignment>,
+  korrekturen: Record<string, StatistikKorrektur> = {},
 ): Array<{ m: Messdiener; n: number }> {
   const counts: Record<string, number> = {};
   messdiener.forEach((m) => { counts[String(m.id)] = 0; });
@@ -72,6 +77,10 @@ export function confirmedRanking(
     });
   });
   return messdiener
-    .map((m) => ({ m, n: counts[String(m.id)] }))
+    .map((m) => {
+      const id = String(m.id);
+      const k = korrekturen[id];
+      return { m, n: Math.max(0, counts[id] + (k?.einsatz_korrektur || 0)) };
+    })
     .sort((x, y) => y.n - x.n || x.m.name.localeCompare(y.m.name, 'de'));
 }

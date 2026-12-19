@@ -20,6 +20,7 @@ import { GottesdienstEditModal } from './modals/GottesdienstEditModal';
 import { SlipsModal } from './modals/SlipsModal';
 import { UserModal } from './modals/UserModal';
 import { AbwesenheitModal } from './modals/AbwesenheitModal';
+import { StatistikModal } from './modals/StatistikModal';
 import type { TabId } from './types';
 
 const NAV: Array<{ tab: TabId; icon: IconName; label: string; short: string }> = [
@@ -137,6 +138,7 @@ function Shell() {
       {modal?.type === 'slips' && <SlipsModal key={modal.seq} />}
       {modal?.type === 'user' && <UserModal key={modal.seq} />}
       {modal?.type === 'abwesenheit' && <AbwesenheitModal key={modal.seq} personId={modal.personId} />}
+      {modal?.type === 'statistik' && <StatistikModal key={modal.seq} kind={modal.kind} />}
     </div>
   );
 }

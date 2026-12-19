@@ -2,7 +2,7 @@ import { useApp } from '../store';
 import { Icon, Leaf } from '../components/Icon';
 import { StatusBadge, TeamChips } from '../components/Badges';
 import { openAbsenceModal } from '../actions';
-import { openGottesdienstEdit, openGottesdienstModal, switchTab, triggerJob } from '../data';
+import { openGottesdienstEdit, openGottesdienstModal, openStatistikModal, switchTab, triggerJob } from '../data';
 import { absenceCandidates, absenceRange } from '../logic/availability';
 import { formatDateShort, formatTimeShort, longDate, relativeDay, sortGottesdiensteByDate, todayString } from '../logic/dates';
 import { groupText, serviceLabel, serviceStatus, type ServiceStatus } from '../logic/service';
@@ -25,7 +25,7 @@ export function Dashboard() {
   const next = statuses[0];
   const later = statuses.slice(1, 7);
 
-  const ranking = confirmedRanking(s.messdiener, upcoming, s.confirmedAssignments);
+  const ranking = confirmedRanking(s.messdiener, upcoming, s.confirmedAssignments, s.statistikKorrekturen);
   const maxN = Math.max(1, ...ranking.map((r) => r.n));
 
   // Abwesenheiten (kommende), nur Personen, die es noch gibt
@@ -123,7 +123,10 @@ export function Dashboard() {
           </div>
           <div className="space-y-6">
             <div className="panel panel-pad">
-              <h3 className="panel-title">Einsätze pro Mini</h3>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="panel-title">Einsätze pro Mini</h3>
+                {admin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => openStatistikModal('einteilung')}>Bearbeiten</button>}
+              </div>
               <p className="hint mt-1">alle bestätigten Einteilungen, unabhängig vom Zeitraum</p>
               <p className="hint mt-2 mb-4 flex items-center gap-4">
                 <span className="inline-flex items-center gap-1.5"><span className="dot dot-senior" />Leiter</span>

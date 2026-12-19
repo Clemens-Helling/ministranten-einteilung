@@ -1,7 +1,7 @@
 // Kleiner Store für den Zustand der Verwaltung (entspricht state.* und den Globals des Originals).
 import { useSyncExternalStore, type ReactNode } from 'react';
 import type {
-  Abwesenheit, Assignment, AttendanceRecord, ConfirmedAssignment, Gottesdienst, Messdiener,
+  Abwesenheit, Assignment, AttendanceRecord, ConfirmedAssignment, Gottesdienst, Messdiener, StatistikKorrektur,
   Role, TabId, Templates, UserEntry,
 } from './types';
 import { loadTemplates } from './logic/templates';
@@ -13,7 +13,8 @@ export type ModalState =
   | { type: 'edit'; id: string; seq: number }
   | { type: 'slips'; seq: number }
   | { type: 'user'; seq: number }
-  | { type: 'abwesenheit'; personId: string; seq: number };
+  | { type: 'abwesenheit'; personId: string; seq: number }
+  | { type: 'statistik'; kind: 'einteilung' | 'zuverlaessigkeit'; seq: number };
 
 export interface AppState {
   // Daten
@@ -28,6 +29,7 @@ export interface AppState {
   signups: Record<string, string[]>;
   attendance: Record<string, Record<string, AttendanceRecord>>;
   attendanceKey: string | null;
+  statistikKorrekturen: Record<string, StatistikKorrektur>;
   // Sitzung
   signedIn: boolean;
   activeUserId: string | null;
@@ -61,6 +63,7 @@ export const emptyData = () => ({
   signups: {} as Record<string, string[]>,
   attendance: {} as Record<string, Record<string, AttendanceRecord>>,
   attendanceKey: null as string | null,
+  statistikKorrekturen: {} as Record<string, StatistikKorrektur>,
 });
 
 let state: AppState = {

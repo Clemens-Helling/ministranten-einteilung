@@ -4,7 +4,7 @@ import type { AppState } from './store';
 
 const CACHE_KEY = 'messdiener-cache-v1';
 
-export type CacheData = Pick<AppState, 'messdiener' | 'gottesdienste' | 'assignments' | 'confirmedAssignments' | 'absences' | 'signups' | 'attendance'> & { user: string | null; at: number };
+export type CacheData = Pick<AppState, 'messdiener' | 'gottesdienste' | 'assignments' | 'confirmedAssignments' | 'absences' | 'signups' | 'attendance' | 'statistikKorrekturen'> & { user: string | null; at: number };
 
 export function saveCache(): void {
   const s = getState();
@@ -14,6 +14,7 @@ export function saveCache(): void {
       messdiener: s.messdiener, gottesdienste: s.gottesdienste, assignments: s.assignments,
       confirmedAssignments: s.confirmedAssignments,
       absences: s.absences, signups: s.signups, attendance: s.attendance,
+      statistikKorrekturen: s.statistikKorrekturen,
     }));
   } catch { /* ignorieren */ }
 }
@@ -40,5 +41,6 @@ export function cachePatch(c: Partial<CacheData>) {
     absences: c.absences || [],
     signups: c.signups || {},
     attendance: c.attendance || {},
+    statistikKorrekturen: c.statistikKorrekturen || {},
   };
 }
