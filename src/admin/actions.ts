@@ -500,10 +500,6 @@ export async function confirmSchedule(): Promise<void> {
 
 export async function runAutoAssign(): Promise<void> {
   await loadDataFromDB(); // aktuelle Abwesenheiten der Minis berücksichtigen
-  if (getState().confirmationStatsError) {
-    toast('Einteilung nicht möglich, solange die Bestätigungsstatistik nicht verfügbar ist. Bitte supabase/einteilung_statistik.sql ausführen.');
-    return;
-  }
   const s = getState();
   const targets = periodServices();
   if (targets.length === 0) {
@@ -522,13 +518,19 @@ export async function runAutoAssign(): Promise<void> {
   const assignments = { ...s.assignments };
   result.forEach(({ gottesdienst, assignment }) => { assignments[gottesdienst.id] = assignment; });
   setState({ assignments });
+  const failed: string[] = [];
   for (const { gottesdienst, assignment } of result) {
-    await supabase.from('assignments').upsert([{
+    const { error } = await supabase.from('assignments').upsert([{
       gottesdienst_id: gottesdienst.id,
       seniors: assignment.seniors,
       juniors: assignment.juniors,
     }]);
+    if (error) failed.push(String(gottesdienst.id));
   }
-  loadDataFromDB();
+  await loadDataFromDB();
+  if (failed.length) {
+    toast(`Einteilung für ${failed.length} Gottesdienst(e) konnte nicht gespeichert werden. Bitte Verbindung und Berechtigungen prüfen.`);
+    return;
+  }
   toast('Dienstplan erfolgreich generiert!');
 }

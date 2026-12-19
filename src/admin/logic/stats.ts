@@ -58,18 +58,18 @@ export function recentAttendanceSummary(
   return came === 0 ? 'Noch keine Anwesenheit erfasst' : `${came} da${assigned.size ? `, davon ${cameAssigned} von ${assigned.size} Eingeteilten` : ''}`;
 }
 
-/** Einsätze pro Mini in den kommenden Gottesdiensten (nur bestätigte Einteilungen), absteigend sortiert. */
+/** Einsätze pro Mini über alle bestätigten Einteilungen, absteigend sortiert. */
 export function confirmedRanking(
   messdiener: Messdiener[],
-  upcoming: Gottesdienst[],
+  _upcoming: Gottesdienst[],
   confirmed: Record<string, ConfirmedAssignment>,
 ): Array<{ m: Messdiener; n: number }> {
   const counts: Record<string, number> = {};
   messdiener.forEach((m) => { counts[String(m.id)] = 0; });
-  upcoming.forEach((g) => {
-    const a = confirmed[String(g.id)];
-    if (!a) return;
-    [...(a.seniors || []), ...(a.juniors || [])].forEach((p) => { if (String(p.id) in counts) counts[String(p.id)]++; });
+  Object.values(confirmed).forEach((a) => {
+    new Set([...(a.seniors || []), ...(a.juniors || [])].map((p) => String(p.id))).forEach((id) => {
+      if (id in counts) counts[id]++;
+    });
   });
   return messdiener
     .map((m) => ({ m, n: counts[String(m.id)] }))

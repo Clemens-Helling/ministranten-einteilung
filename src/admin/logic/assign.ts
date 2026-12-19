@@ -1,6 +1,5 @@
 // Automatische Einteilung: Fairness-Zählung, Partnergruppen und Auswahl (reine Funktionen).
 import type { Abwesenheit, Assignment, ConfirmedAssignment, Gottesdienst, Messdiener, Templates } from '../types';
-import { addDaysIso } from './dates';
 import { isAvailableOn, partnerIds } from './availability';
 import { getAutoTemplateForDate } from './templates';
 
@@ -86,14 +85,13 @@ export function buildCounts(input: Pick<AutoAssignInput, 'messdiener' | 'assignm
   const last: Record<string, string> = {}; // Datum des letzten Einsatzes je Mini
   messdiener.forEach((m) => { counts[m.id] = 0; });
 
-  // Bisherige Einsätze außerhalb des Zeitraums (letzte/kommende 16 Wochen) zählen mit,
-  // damit über mehrere Pläne hinweg jeder gleich oft dran ist.
+  // Alle bestätigten Einsätze des Verlaufs zählen mit. Das engere bisherige
+  // 16-Wochen-Fenster führte dazu, dass Einteilungen aus früheren Zeiträumen
+  // plötzlich verschwanden und die Verteilung wiederholt unfair wurde.
   const targetIds = new Set(targets.map((g) => String(g.id)));
-  const fromIso = addDaysIso(targets[0].date, -112);
-  const toIso = addDaysIso(targets[targets.length - 1].date, 112);
   Object.values(confirmedAssignments).forEach((a) => {
     const serviceId = String(a.gottesdienst_id);
-    if (targetIds.has(serviceId) || a.service_date < fromIso || a.service_date > toIso) return;
+    if (targetIds.has(serviceId)) return;
     new Set([...(a.seniors || []), ...(a.juniors || [])].map((p) => String(p.id))).forEach((id) => {
       if (counts[id] === undefined) return;
       counts[id]++;

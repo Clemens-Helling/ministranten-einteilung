@@ -124,7 +124,7 @@ export function Dashboard() {
           <div className="space-y-6">
             <div className="panel panel-pad">
               <h3 className="panel-title">Einsätze pro Mini</h3>
-              <p className="hint mt-1">bestätigte Einteilungen in den kommenden Gottesdiensten</p>
+              <p className="hint mt-1">alle bestätigten Einteilungen, unabhängig vom Zeitraum</p>
               <p className="hint mt-2 mb-4 flex items-center gap-4">
                 <span className="inline-flex items-center gap-1.5"><span className="dot dot-senior" />Leiter</span>
                 <span className="inline-flex items-center gap-1.5"><span className="dot dot-junior" />Kinder</span></p>
