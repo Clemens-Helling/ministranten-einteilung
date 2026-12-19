@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeftRight, CalendarDays, CalendarX2, Settings } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { AbsenceView } from './components/AbsenceView';
 import { CalendarCard } from './components/CalendarCard';
@@ -22,10 +23,10 @@ const VIEWS: { id: MiniView; label: string }[] = [
 ];
 
 function MiniNavIcon({ id }: { id: MiniView }) {
-  if (id === 'services') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>;
-  if (id === 'swap') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/><path d="M18 7l-3 3M6 17l3-3"/></svg>;
-  if (id === 'absence') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 14l6 4M15 14l-6 4"/></svg>;
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.82 1.82-.06-.06A1.7 1.7 0 0 0 16 18.36a1.7 1.7 0 0 0-1 .64l-.08.1V21H12.3v-.1a1.7 1.7 0 0 0-1-.64 1.7 1.7 0 0 0-1.88.34l-.06.06-1.82-1.82.06-.06A1.7 1.7 0 0 0 7.94 17a1.7 1.7 0 0 0-.64-1l-.1-.08H5.3v-2.56h.1a1.7 1.7 0 0 0 .64-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06L7.46 8.6l.06.06A1.7 1.7 0 0 0 9.4 8.3a1.7 1.7 0 0 0 1-.64l.08-.1V5.6h2.56v.1a1.7 1.7 0 0 0 1 .64 1.7 1.7 0 0 0 1.88-.34l.06-.06L17.8 7.76l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 .64 1l.1.08h1.9v2.56h-.1a1.7 1.7 0 0 0-.64 1z"/></svg>;
+  if (id === 'services') return <CalendarDays size={20} strokeWidth={1.8} aria-hidden="true" />;
+  if (id === 'swap') return <ArrowLeftRight size={20} strokeWidth={1.8} aria-hidden="true" />;
+  if (id === 'absence') return <CalendarX2 size={20} strokeWidth={1.8} aria-hidden="true" />;
+  return <Settings size={20} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 interface Props {
