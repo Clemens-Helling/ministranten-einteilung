@@ -301,7 +301,7 @@
       // Web-Push: Name der Edge Function "push" und der öffentliche VAPID-Schlüssel
       // (erzeugen mit: npx web-push generate-vapid-keys). Leer lassen = keine Push-Nachrichten.
       const PUSH_FUNCTION = "push";
-      const VAPID_PUBLIC_KEY = "";
+      const VAPID_PUBLIC_KEY = "BDr267QAZ_IBgAmkPUZpu7l4V4fZzQviAZMkHvgYguW55PXilwLX8AISd8q5vySs8tmdThpksbbXeTUlLX8O--o";
       // Keine Sitzung speichern, damit die Leiter-Anmeldung im selben Browser nicht gestört wird
       const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
