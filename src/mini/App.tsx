@@ -98,12 +98,14 @@ export function App() {
 
   return (
     <MessageContext.Provider value={showMessage}>
-      <main className="max-w-md mx-auto px-4 py-6 sm:py-8 space-y-5">
-        <header className="text-center">
-          <img src="icons/logo-192.png" alt="Ministranten Gurtweil" width={88} height={88} className="mx-auto mb-3 rounded-2xl" />
-          <h1 className="serif text-3xl font-semibold text-slate-900">Messdienst</h1>
-          <p id="sub" className="text-sm text-slate-500 mt-1">{sub}</p>
-        </header>
+      <main className={entry ? 'mini-app-main' : 'max-w-md mx-auto px-4 py-6 sm:py-8 space-y-5'}>
+        {!entry && (
+          <header className="text-center">
+            <img src="icons/logo-192.png" alt="Ministranten Gurtweil" width={88} height={88} className="mx-auto mb-3 rounded-2xl" />
+            <h1 className="serif text-3xl font-semibold text-slate-900">Messdienst</h1>
+            <p id="sub" className="text-sm text-slate-500 mt-1">{sub}</p>
+          </header>
+        )}
 
         <Message msg={msg} />
 

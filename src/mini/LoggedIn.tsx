@@ -21,6 +21,13 @@ const VIEWS: { id: MiniView; label: string }[] = [
   { id: 'settings', label: 'Einstellungen' },
 ];
 
+function MiniNavIcon({ id }: { id: MiniView }) {
+  if (id === 'services') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>;
+  if (id === 'swap') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/><path d="M18 7l-3 3M6 17l3-3"/></svg>;
+  if (id === 'absence') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 14l6 4M15 14l-6 4"/></svg>;
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.82 1.82-.06-.06A1.7 1.7 0 0 0 16 18.36a1.7 1.7 0 0 0-1 .64l-.08.1V21H12.3v-.1a1.7 1.7 0 0 0-1-.64 1.7 1.7 0 0 0-1.88.34l-.06.06-1.82-1.82.06-.06A1.7 1.7 0 0 0 7.94 17a1.7 1.7 0 0 0-.64-1l-.1-.08H5.3v-2.56h.1a1.7 1.7 0 0 0 .64-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06L7.46 8.6l.06.06A1.7 1.7 0 0 0 9.4 8.3a1.7 1.7 0 0 0 1-.64l.08-.1V5.6h2.56v.1a1.7 1.7 0 0 0 1 .64 1.7 1.7 0 0 0 1.88-.34l.06-.06L17.8 7.76l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 .64 1l.1.08h1.9v2.56h-.1a1.7 1.7 0 0 0-.64 1z"/></svg>;
+}
+
 interface Props {
   session: Session;
   initialAbsences: Absence[];
@@ -34,26 +41,12 @@ interface Props {
 export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onPinChanged, onLogout }: Props) {
   const { dienste, inbox, swap, loadServices, loadSwap, swapCall } = useServices(session);
   const [view, setView] = useState<MiniView>('services');
-  const [menuOpen, setMenuOpen] = useState(false);
   const [absences, setAbsences] = useState<Absence[]>(initialAbsences);
   const [nudge, setNudge] = useState(!pinChanged);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const pinRef = useRef<HTMLFormElement>(null);
 
   // beim Betreten: Dienste (inkl. Posteingang und Tauschbörse) laden
   useEffect(() => { void loadServices(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Menü: Klick daneben und Escape schließen es
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setMenuOpen(false); };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && menuOpen) { setMenuOpen(false); toggleRef.current?.focus(); }
-    };
-    document.addEventListener('click', onClick);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
-  }, [menuOpen]);
 
   // Nachricht des Service Workers (type "vertretung") und Rückkehr in den Tab: Dienste neu laden
   useEffect(() => {
@@ -72,8 +65,8 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
 
   function chooseView(v: MiniView) {
     setView(v);
-    setMenuOpen(false);
     if (v === 'swap') void loadSwap();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function nudgeClick() {
@@ -85,30 +78,27 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
 
   return (
     <MiniContext.Provider value={api}>
-      <section id="app" className="space-y-5">
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 text-sm text-slate-600">Angemeldet als <strong id="who" className="text-slate-900">{session.name}</strong></p>
-          <div className="flex flex-none items-center gap-2">
-            <div id="mini-menu-wrap" className="relative" ref={wrapRef}>
-              <button id="menu-toggle" ref={toggleRef} type="button" className="btn btn-secondary btn-sm"
-                aria-label={menuOpen ? 'Menü schließen' : 'Menü öffnen'} aria-controls="mini-menu" aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((o) => !o)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-                <span>Menü</span>
+      <section id="app" className="mini-shell">
+        <header className="mini-mobile-top">
+          <div className="mini-mobile-brand"><img src="icons/logo-192.png" alt="" width={32} height={32} /><span>Messdienst</span></div>
+          <button id="logout-btn" type="button" className="mini-logout" onClick={onLogout} aria-label="Abmelden">Abmelden</button>
+        </header>
+
+        <aside className="mini-sidebar">
+          <div className="mini-sidebar-brand"><img src="icons/logo-192.png" alt="" width={44} height={44} /><div><p className="serif">Messdienst</p><p>Angemeldet als <strong id="who">{session.name}</strong></p></div></div>
+          <nav className="mini-desktop-nav" aria-label="Bereiche">
+            {VIEWS.map((v) => (
+              <button key={v.id} type="button" aria-current={view === v.id ? 'page' : undefined} onClick={() => chooseView(v.id)}>
+                <MiniNavIcon id={v.id} /><span>{v.label}</span>
+                {v.id === 'swap' && pending > 0 && <span className="mini-nav-badge">{pending}</span>}
               </button>
-              <nav id="mini-menu" className={'panel panel-pad absolute right-0 top-full z-30 mt-2 w-56 space-y-2 shadow-lg' + (menuOpen ? '' : ' hidden')} aria-label="Bereiche">
-                {VIEWS.map((v) => (
-                  <button key={v.id} type="button" className={`btn ${view === v.id ? 'btn-primary' : 'btn-secondary'} btn-block justify-start`}
-                    aria-current={view === v.id ? 'page' : undefined} onClick={() => chooseView(v.id)}>
-                    {v.label}
-                    {v.id === 'swap' && <span id="swap-badge" className={'badge badge-warn ml-auto' + (pending ? '' : ' hidden')}>{pending ? String(pending) : ''}</span>}
-                  </button>
-                ))}
-              </nav>
-            </div>
-            <button id="logout-btn" type="button" className="text-sm text-slate-500 hover:text-slate-800 underline" onClick={onLogout}>Abmelden</button>
-          </div>
-        </div>
+            ))}
+          </nav>
+          <button type="button" className="mini-sidebar-logout" onClick={onLogout}>Abmelden</button>
+        </aside>
+
+        <main className="mini-main">
+          <div className="mini-content">
 
         <div id="view-services" className={cls('services', 'mini-view space-y-5')}>
           {/* Hinweis, solange noch die PIN vom Zettel gilt */}
@@ -138,6 +128,17 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
           <PinCard ref={pinRef} onChanged={(pin) => { setNudge(false); onPinChanged(pin); }} />
           <CalendarCard />
         </div>
+          </div>
+        </main>
+
+        <nav className="mini-mobile-nav" aria-label="Bereiche">
+          {VIEWS.map((v) => (
+            <button key={v.id} type="button" aria-current={view === v.id ? 'page' : undefined} onClick={() => chooseView(v.id)}>
+              <MiniNavIcon id={v.id} /><span>{v.label === 'Meine Dienste' ? 'Dienste' : v.label === 'Abwesenheit' ? 'Fehltage' : v.label === 'Einstellungen' ? 'Mehr' : 'Tausch'}</span>
+              {v.id === 'swap' && pending > 0 && <span className="mini-nav-badge">{pending}</span>}
+            </button>
+          ))}
+        </nav>
       </section>
     </MiniContext.Provider>
   );
