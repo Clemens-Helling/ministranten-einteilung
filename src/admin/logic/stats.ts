@@ -1,0 +1,77 @@
+// Statistik: Anwesenheit (Zuverlässigkeit) und Einsätze pro Mini (Dashboard).
+import type { AttendanceRecord, AttendanceStatRow, ConfirmedAssignment, Gottesdienst, Messdiener } from '../types';
+import { addDaysIso } from './dates';
+
+export type AttendanceMap = Record<string, Record<string, AttendanceRecord>>;
+
+export function attendanceOf(attendance: AttendanceMap, gid: string | number): Record<string, AttendanceRecord> {
+  return attendance[String(gid)] || {};
+}
+
+function peopleOf(a: Pick<ConfirmedAssignment, 'seniors' | 'juniors'> | undefined): string[] {
+  return a ? [...(a.seniors || []), ...(a.juniors || [])].map((p) => String(p.id)) : [];
+}
+
+/** Zuverlässigkeits-Tabelle: letzte 90 Tage, nur bestätigte Einteilungen zählen als geplant. */
+export function computeAttendanceStats(
+  messdiener: Messdiener[],
+  gottesdienste: Gottesdienst[],
+  confirmed: Record<string, ConfirmedAssignment>,
+  attendance: AttendanceMap,
+  today: string,
+): { rows: AttendanceStatRow[]; countedServices: number } {
+  const limitIso = addDaysIso(today, -90);
+  const withAttendance = new Set<string>();
+  gottesdienste.forEach((g) => {
+    const id = String(g.id);
+    if (g.date <= today && g.date >= limitIso && Object.keys(attendanceOf(attendance, id)).length > 0) withAttendance.add(id);
+  });
+  Object.entries(confirmed).forEach(([id, snapshot]) => {
+    const hasAttendance = Object.keys(attendanceOf(attendance, id)).length > 0;
+    if (hasAttendance && snapshot.service_date <= today && snapshot.service_date >= limitIso) withAttendance.add(id);
+  });
+  const counted = [...withAttendance];
+  const rows = messdiener.map((m) => {
+    const id = String(m.id);
+    let planned = 0, came = 0, extra = 0;
+    counted.forEach((gid) => {
+      const was = !!attendanceOf(attendance, gid)[id];
+      const assigned = peopleOf(confirmed[gid]).includes(id);
+      if (assigned) { planned++; if (was) came++; } else if (was) extra++;
+    });
+    return { m, planned, came, extra };
+  }).filter((r) => r.planned || r.extra)
+    .sort((a, b) => (a.planned ? a.came / a.planned : 2) - (b.planned ? b.came / b.planned : 2) || a.m.name.localeCompare(b.m.name));
+  return { rows, countedServices: counted.length };
+}
+
+/** Zusammenfassung der letzten Gottesdienste (Anwesenheits-Tab). */
+export function recentAttendanceSummary(
+  g: Gottesdienst,
+  confirmed: Record<string, ConfirmedAssignment>,
+  attendance: AttendanceMap,
+): string {
+  const att = attendanceOf(attendance, g.id);
+  const assigned = new Set(peopleOf(confirmed[String(g.id)]));
+  const came = Object.keys(att).length;
+  const cameAssigned = [...assigned].filter((id) => att[id]).length;
+  return came === 0 ? 'Noch keine Anwesenheit erfasst' : `${came} da${assigned.size ? `, davon ${cameAssigned} von ${assigned.size} Eingeteilten` : ''}`;
+}
+
+/** Einsätze pro Mini in den kommenden Gottesdiensten (nur bestätigte Einteilungen), absteigend sortiert. */
+export function confirmedRanking(
+  messdiener: Messdiener[],
+  upcoming: Gottesdienst[],
+  confirmed: Record<string, ConfirmedAssignment>,
+): Array<{ m: Messdiener; n: number }> {
+  const counts: Record<string, number> = {};
+  messdiener.forEach((m) => { counts[String(m.id)] = 0; });
+  upcoming.forEach((g) => {
+    const a = confirmed[String(g.id)];
+    if (!a) return;
+    [...(a.seniors || []), ...(a.juniors || [])].forEach((p) => { if (String(p.id) in counts) counts[String(p.id)]++; });
+  });
+  return messdiener
+    .map((m) => ({ m, n: counts[String(m.id)] }))
+    .sort((x, y) => y.n - x.n || x.m.name.localeCompare(y.m.name, 'de'));
+}
