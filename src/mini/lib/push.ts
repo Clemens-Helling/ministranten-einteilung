@@ -6,8 +6,14 @@ import type { Session } from '../types';
 export const pushSupported = (): boolean =>
   !!VAPID_PUBLIC_KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
+export const iosDevice = (): boolean =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 export const iosBrowser = (): boolean =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as Navigator & { standalone?: boolean }).standalone;
+  iosDevice()
+  && !(navigator as Navigator & { standalone?: boolean }).standalone
+  && !window.matchMedia('(display-mode: standalone)').matches;
 
 export function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
@@ -19,14 +25,27 @@ export const pushRegistration = (): Promise<ServiceWorkerRegistration> => naviga
 
 export async function savePushSub(session: Session, sub: PushSubscription): Promise<void> {
   const j = sub.toJSON();
-  await rpc('push_save', { p_id: session.id, p_pin: session.pin, p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth });
+  const { data, error } = await rpc<{ ok: boolean; error?: string }>(
+    'push_save',
+    { p_id: session.id, p_pin: session.pin, p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth },
+  );
+  if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Push-Abo konnte nicht gespeichert werden.');
 }
 
 export async function removePushSub(session: Session, endpoint: string): Promise<void> {
-  await rpc('push_remove', { p_id: session.id, p_pin: session.pin, p_endpoint: endpoint });
+  const { data, error } = await rpc<{ ok: boolean; error?: string }>(
+    'push_remove',
+    { p_id: session.id, p_pin: session.pin, p_endpoint: endpoint },
+  );
+  if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Push-Abo konnte nicht entfernt werden.');
 }
 
 /** Server verschickt die Nachrichten; schlägt das fehl, sieht man die Anfrage trotzdem in der App. */
 export async function pushNotify(session: Session, gid: unknown): Promise<void> {
-  try { await sb.functions.invoke(PUSH_FUNCTION, { body: { id: session.id, pin: session.pin, gid } }); } catch { /* ignorieren */ }
+  try {
+    const { error } = await sb.functions.invoke(PUSH_FUNCTION, { body: { id: session.id, pin: session.pin, gid } });
+    if (error) console.warn('Sofortversand fehlgeschlagen; die Hintergrund-Wiederholung bleibt aktiv.', error);
+  } catch (error) {
+    console.warn('Sofortversand fehlgeschlagen; die Hintergrund-Wiederholung bleibt aktiv.', error);
+  }
 }
