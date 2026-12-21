@@ -10,8 +10,8 @@
     jahreskreis: { label: "Jahreskreis", c: { 50: [238, 245, 240], 100: [216, 232, 221], 500: [63, 138, 99], 600: [44, 107, 76], 700: [32, 82, 58] } },
     advent: { label: "Adventszeit", c: { 50: [243, 239, 247], 100: [227, 218, 236], 500: [123, 90, 155], 600: [94, 60, 128], 700: [72, 45, 99] } },
     fastenzeit: { label: "Fastenzeit", c: { 50: [243, 239, 247], 100: [227, 218, 236], 500: [123, 90, 155], 600: [94, 60, 128], 700: [72, 45, 99] } },
-    weihnachten: { label: "Weihnachtszeit", c: { 50: [250, 245, 232], 100: [241, 229, 196], 500: [181, 138, 42], 600: [140, 106, 31], 700: [111, 83, 24] } },
-    ostern: { label: "Osterzeit", c: { 50: [250, 245, 232], 100: [241, 229, 196], 500: [181, 138, 42], 600: [140, 106, 31], 700: [111, 83, 24] } },
+    weihnachten: { label: "Weihnachtszeit", c: { 50: [251, 239, 238], 100: [244, 216, 214], 500: [194, 73, 63], 600: [165, 50, 41], 700: [130, 38, 31] } },
+    ostern: { label: "Osterzeit", c: { 50: [251, 239, 238], 100: [244, 216, 214], 500: [194, 73, 63], 600: [165, 50, 41], 700: [130, 38, 31] } },
     pfingsten: { label: "Pfingsten", c: { 50: [251, 239, 238], 100: [244, 216, 214], 500: [194, 73, 63], 600: [165, 50, 41], 700: [130, 38, 31] } },
   };
 
@@ -31,7 +31,7 @@
     var christmas = new Date(y, 11, 25);
     var advent4 = addDays(christmas, -(christmas.getDay() === 0 ? 7 : christmas.getDay()));
     var advent1 = addDays(advent4, -21);
-    if (t >= christmas.getTime()) return "weihnachten";
+    if (t >= addDays(christmas, -1).getTime()) return "weihnachten";
     if (t >= advent1.getTime()) return "advent";
     var epiphany = new Date(y, 0, 6);
     var baptism = addDays(epiphany, 7 - epiphany.getDay()); // Sonntag nach dem 6. Januar
