@@ -78,7 +78,7 @@ export function Dashboard() {
               <p className="text-slate-600 mt-1">{longDate(next.g.date)}, {formatTimeShort(next.g.time)}</p>
               <div className="flex flex-wrap gap-1.5 mt-4"><TeamChips data={s} g={next.g} /></div>
             </div>
-            <div className="flex sm:flex-col items-center sm:items-end gap-3">
+            <div className="flex w-full justify-between sm:w-auto sm:flex-col items-center sm:items-end gap-3">
               <StatusBadge status={next.status} />
               <button className="btn btn-secondary btn-sm" onClick={() => openGottesdienstEdit(next.g.id)}>Bearbeiten</button>
             </div>
