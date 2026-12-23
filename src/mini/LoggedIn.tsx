@@ -12,14 +12,15 @@ import { SignupCard } from './components/SignupCard';
 import { SwapView, pendingCount } from './components/SwapView';
 import { MiniContext } from './context';
 import type { MiniApi } from './context';
+import { scrollBehavior } from '../lib/motion';
 import { useServices } from './hooks/useServices';
 import type { Absence, MiniView, Session, SignupInfo } from './types';
 
-const VIEWS: { id: MiniView; label: string }[] = [
-  { id: 'services', label: 'Meine Dienste' },
-  { id: 'swap', label: 'Tauschbörse' },
-  { id: 'absence', label: 'Abwesenheit' },
-  { id: 'settings', label: 'Einstellungen' },
+const VIEWS: { id: MiniView; label: string; short: string }[] = [
+  { id: 'services', label: 'Meine Dienste', short: 'Dienste' },
+  { id: 'swap', label: 'Tauschbörse', short: 'Tausch' },
+  { id: 'absence', label: 'Abwesenheit', short: 'Abwesenheit' },
+  { id: 'settings', label: 'Einstellungen', short: 'Einstellungen' },
 ];
 
 function MiniNavIcon({ id }: { id: MiniView }) {
@@ -67,12 +68,12 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
   function chooseView(v: MiniView) {
     setView(v);
     if (v === 'swap') void loadSwap();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }
 
   function nudgeClick() {
     flushSync(() => setView('settings'));
-    pinRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    pinRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   }
 
   const cls = (v: MiniView, base: string) => base + (view === v ? '' : ' hidden');
@@ -135,7 +136,7 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
         <nav className="mini-mobile-nav" aria-label="Bereiche">
           {VIEWS.map((v) => (
             <button key={v.id} type="button" aria-current={view === v.id ? 'page' : undefined} onClick={() => chooseView(v.id)}>
-              <MiniNavIcon id={v.id} /><span>{v.label === 'Meine Dienste' ? 'Dienste' : v.label === 'Abwesenheit' ? 'Fehltage' : v.label === 'Einstellungen' ? 'Mehr' : 'Tausch'}</span>
+              <MiniNavIcon id={v.id} /><span>{v.short}</span>
               {v.id === 'swap' && pending > 0 && <span className="mini-nav-badge">{pending}</span>}
             </button>
           ))}

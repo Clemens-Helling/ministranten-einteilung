@@ -1,3 +1,4 @@
+import { pressable } from '../../lib/pressable';
 import { useApp } from '../store';
 import { Icon, Leaf } from '../components/Icon';
 import { copyAttendanceUrl, attendanceUrl, resetAttendanceKey } from '../actions';
@@ -89,7 +90,7 @@ export function Anwesenheit() {
         </div>
         <div>
           {recent.length === 0 ? <p className="px-5 py-6 text-sm text-slate-500">Noch keine vergangenen Gottesdienste.</p> : recent.map((g) => (
-            <div key={g.id} className="row" onClick={() => openGottesdienstEdit(g.id)} title="Zum Nachtragen klicken">
+            <div key={g.id} className="row" role="button" {...pressable(() => openGottesdienstEdit(g.id))} title="Zum Nachtragen klicken">
               <Leaf date={g.date} special={isSpecialService(s.templates, g)} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-slate-900">{g.title} <span className="font-normal text-slate-500">{formatTimeShort(g.time)}</span></p>

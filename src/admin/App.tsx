@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { toast } from '../lib/toast';
 import { cycleTheme, getThemeMode, LITURGY, subscribeTheme, THEME_LABELS } from '../lib/theme';
 import { useApp } from './store';
-import { changeOwnPassword, closeModals, handleSession, signOut, switchTab } from './data';
+import { changeOwnPassword, handleSession, signOut, switchTab } from './data';
 import { Icon, type IconName } from './components/Icon';
 import { PrintArea } from './components/print';
 import { Login } from './Login';
@@ -42,38 +42,6 @@ const TAB_VIEWS: Record<TabId, () => React.ReactNode> = {
   vorlagen: () => <Vorlagen />,
   export: () => <Export />,
 };
-
-/** Dialoge am Handy per Wischen nach unten schließen (am Griff oben im Dialog). */
-function useSwipeToClose() {
-  useEffect(() => {
-    let startY: number | null = null, card: HTMLElement | null = null, dy = 0;
-    const start = (e: TouchEvent) => {
-      const c = (e.target as Element | null)?.closest<HTMLElement>('.modal-card');
-      if (!c || window.innerWidth > 640 || c.scrollTop > 0) return;
-      if (e.touches[0].clientY - c.getBoundingClientRect().top > 60) return;
-      startY = e.touches[0].clientY; card = c; dy = 0;
-    };
-    const move = (e: TouchEvent) => {
-      if (startY === null || !card) return;
-      dy = Math.max(0, e.touches[0].clientY - startY);
-      card.style.transition = 'none'; card.style.transform = `translateY(${dy}px)`;
-    };
-    const end = () => {
-      if (startY === null || !card) return;
-      card.style.transition = ''; card.style.transform = '';
-      if (dy > 110) closeModals();
-      startY = null; card = null; dy = 0;
-    };
-    document.addEventListener('touchstart', start, { passive: true });
-    document.addEventListener('touchmove', move, { passive: true });
-    document.addEventListener('touchend', end);
-    return () => {
-      document.removeEventListener('touchstart', start);
-      document.removeEventListener('touchmove', move);
-      document.removeEventListener('touchend', end);
-    };
-  }, []);
-}
 
 function Shell() {
   const s = useApp();
@@ -145,7 +113,6 @@ function Shell() {
 
 export function App() {
   const { signedIn } = useApp();
-  useSwipeToClose();
   // Auth-Überwachung (Anmeldung/Abmeldung/Token-Erneuerung)
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => handleSession(session));
