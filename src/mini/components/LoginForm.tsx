@@ -41,7 +41,7 @@ export function LoginForm(p: Props) {
         <input id="remember" type="checkbox" className="mt-0.5 rounded accent-[rgb(var(--a600))]" checked={p.remember} onChange={(e) => p.onRemember(e.target.checked)} />
         <span>Auf diesem Gerät merken <span className="block text-xs text-slate-400">Dann musst du dich nächstes Mal nicht neu anmelden. Nicht ankreuzen bei fremden oder gemeinsam genutzten Geräten.</span></span>
       </label>
-      <button id="login-btn" type="submit" className="btn btn-primary btn-block" disabled={p.busy}>Weiter</button>
+      <button id="login-btn" type="submit" className="btn btn-primary btn-block" disabled={p.busy}>{p.busy ? 'Anmeldung läuft …' : 'Weiter'}</button>
     </form>
   );
 }

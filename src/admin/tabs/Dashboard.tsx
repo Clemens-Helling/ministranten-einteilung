@@ -1,3 +1,4 @@
+import { pressable } from '../../lib/pressable';
 import { useApp } from '../store';
 import { Icon, Leaf } from '../components/Icon';
 import { StatusBadge, TeamChips } from '../components/Badges';
@@ -37,7 +38,7 @@ export function Dashboard() {
   const editable = new Set(absenceCandidates(s.messdiener, admin).map((c) => String(c.id)));
 
   const Row = ({ g, status }: { g: Gottesdienst; status: ServiceStatus }) => (
-    <div className="row" onClick={() => openGottesdienstEdit(g.id)} title="Zum Bearbeiten klicken">
+    <div className="row" role="button" {...pressable(() => openGottesdienstEdit(g.id))} title="Zum Bearbeiten klicken">
       <Leaf date={g.date} special={isSpecialService(s.templates, g)} />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-slate-900 leading-snug">{serviceLabel(s.templates, g)}<span className="font-normal text-slate-500 ml-2">{formatTimeShort(g.time)}</span></p>

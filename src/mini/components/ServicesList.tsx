@@ -22,6 +22,7 @@ export function ServicesList({ dienste, inbox, swap, onShowSwap }: Props) {
   const showMessage = useMessage();
   const [sub, setSub] = useState<{ target: Dienst; kandidaten: CandidatesResult['kandidaten'] } | null>(null);
   const [offer, setOffer] = useState<Dienst | null>(null);
+  const [opening, setOpening] = useState<Dienst['id'] | null>(null);
 
   // gottesdienst_id -> Anfragen, die ich gestellt habe
   const outgoing = useMemo(() => {
@@ -38,7 +39,9 @@ export function ServicesList({ dienste, inbox, swap, onShowSwap }: Props) {
 
   async function openSub(g: Dienst) {
     showMessage('');
+    setOpening(g.id);
     const { data, error } = await rpc<CandidatesResult>('sub_candidates', { p_id: session.id, p_pin: session.pin, p_gid: g.id });
+    setOpening(null);
     if (error || !data || !data.ok) { showMessage(errorText(data && data.error), 'error'); return; }
     setSub({ target: g, kandidaten: data.kandidaten });
   }
@@ -53,6 +56,7 @@ export function ServicesList({ dienste, inbox, swap, onShowSwap }: Props) {
     <div className="panel panel-pad">
       <h2 className="panel-title mb-1">Meine nächsten Dienste</h2>
       <ul id="dienste" className="divide-y divide-slate-100">
+        {dienste === null && <li className="py-3 text-sm text-slate-500">Wird geladen …</li>}
         {dienste === 'error' && <li className="py-3 text-sm text-slate-500">Deine Dienste kann ich gerade nicht laden.</li>}
         {Array.isArray(dienste) && !dienste.length && <li className="py-3 text-sm text-slate-500">Aktuell bist du nicht eingeteilt.</li>}
         {Array.isArray(dienste) && dienste.map((g) => {
@@ -69,8 +73,8 @@ export function ServicesList({ dienste, inbox, swap, onShowSwap }: Props) {
                 <p className="hint mt-1">{'Angefragt: ' + asked.map((a) => `${a.an} (${ASKED_TEXT[a.status] || a.status})`).join(', ')}</p>
               )}
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void openSub(g)}>
-                  {hasOpen ? 'Weitere anfragen' : 'Vertretung suchen'}
+                <button type="button" className="btn btn-secondary btn-sm" disabled={opening === g.id} onClick={() => void openSub(g)}>
+                  {opening === g.id ? 'Lädt …' : hasOpen ? 'Weitere anfragen' : 'Vertretung suchen'}
                 </button>
                 {offered ? (
                   <>
