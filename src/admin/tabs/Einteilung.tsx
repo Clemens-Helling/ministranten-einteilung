@@ -2,7 +2,7 @@ import { pressable } from '../../lib/pressable';
 import { useApp, setState } from '../store';
 import { Icon, Leaf } from '../components/Icon';
 import { StatusBadge, TeamChips } from '../components/Badges';
-import { confirmSchedule, periodServices, runAutoAssign } from '../actions';
+import { confirmOne, confirmSchedule, periodServices, runAutoAssign } from '../actions';
 import { openGottesdienstEdit } from '../data';
 import { formatTimeShort } from '../logic/dates';
 import { serviceLabel, serviceStatus } from '../logic/service';
@@ -45,10 +45,10 @@ export function Einteilung() {
         <div className="pt-1">
           <div className="flex flex-wrap gap-2">
             <button onClick={runAutoAssign} className="btn btn-primary"><Icon name="checklist" />Einteilen und speichern</button>
-            <button onClick={confirmSchedule} className="btn btn-secondary">Einteilung bestätigen</button>
+            <button onClick={() => void confirmSchedule()} className="btn btn-secondary">Einteilung bestätigen</button>
           </div>
           <p className="hint mt-2">Leiter werden wie Kinder eingeteilt, nur die Mindestanzahl Leiter pro Gottesdienst ist garantiert; alle übrigen Plätze verteilt die Einteilung nach Häufigkeit.</p>
-          <p className="hint mt-2">Entwürfe zählen noch nicht zur Statistik. Die Bestätigung gilt für alle Gottesdienste im gewählten Zeitraum.</p>
+          <p className="hint mt-2">Entwürfe zählen noch nicht zur Statistik. „Einteilung bestätigen“ gilt für alle Gottesdienste im gewählten Zeitraum, einzelne Messen bestätigst du direkt in der Liste.</p>
         </div>
       </div>
       <div>
@@ -64,6 +64,10 @@ export function Einteilung() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-slate-900 leading-snug">{serviceLabel(s.templates, g)}<span className="font-normal text-slate-500 ml-2">{formatTimeShort(g.time)}</span></p>
                     <div className="flex flex-wrap gap-1.5 mt-1.5"><TeamChips data={s} g={g} /></div>
+                    {!confirmed && !s.confirmationStatsError && (
+                      <button type="button" className="btn btn-secondary btn-sm mt-2"
+                        onClick={(e) => { e.stopPropagation(); void confirmOne(g.id); }}>Diese Messe bestätigen</button>
+                    )}
                   </div>
                   <span className={`badge ${confirmed ? 'badge-ok' : 'badge-warn'}`}>{confirmed ? 'Bestätigt' : 'Entwurf'}</span>
                   <span className="hidden sm:inline-flex"><StatusBadge status={serviceStatus(s, g)} /></span>

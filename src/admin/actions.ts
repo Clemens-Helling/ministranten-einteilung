@@ -4,7 +4,7 @@ import { toast } from '../lib/toast';
 import { getState, isAdmin, setState } from './store';
 import { saveCache } from './cache';
 import { closeModals, loadDataFromDB, nextSeq } from './data';
-import { inPeriod, todayString } from './logic/dates';
+import { inPeriod, shortDate, todayString } from './logic/dates';
 import { partnerIds, absenceCandidates, upcomingAbsencesOf } from './logic/availability';
 import { randomPin, randomPassword, randomToken } from './logic/random';
 import { computeAutoAssignment } from './logic/assign';
@@ -466,15 +466,27 @@ export async function applyTemplateToExisting(key: TemplateKey, form: TemplateFo
 }
 
 // ---------- Einteilung ----------
-export async function confirmSchedule(): Promise<void> {
+/** Eine einzelne Messe bestätigen. */
+export function confirmOne(id: string): Promise<void> {
+  return confirmSchedule(String(id));
+}
+
+export async function confirmSchedule(onlyId?: string): Promise<void> {
   await loadDataFromDB();
   if (getState().confirmationStatsError) {
     toast('Bestätigen nicht möglich. Bitte supabase/einteilung_statistik.sql im Supabase SQL-Editor ausführen.');
     return;
   }
-  const items = periodServices();
-  if (items.length === 0) { toast('Keine Gottesdienste im gewählten Zeitraum gefunden.'); return; }
-  if (!confirm(`Die Einteilungen für ${items.length} Gottesdienst(e) bestätigen? Bestätigte Einsätze zählen in Statistik und künftiger Verteilung. Bereits bestätigte Einteilungen dieser Gottesdienste werden aktualisiert; gelöschte Gottesdienste bleiben in der Statistik erhalten.`)) return;
+  const items = onlyId
+    ? getState().gottesdienste.filter((g) => String(g.id) === onlyId)
+    : periodServices();
+  if (items.length === 0) { toast(onlyId ? 'Diesen Gottesdienst gibt es nicht mehr.' : 'Keine Gottesdienste im gewählten Zeitraum gefunden.'); return; }
+  if (onlyId) {
+    const g = items[0];
+    const a = getState().assignments[g.id];
+    if (!a || !((a.seniors || []).length + (a.juniors || []).length)) { toast('Noch niemand eingeteilt, da gibt es nichts zu bestätigen.'); return; }
+    if (!confirm(`„${g.title || 'Gottesdienst'}“ am ${shortDate(g.date)} bestätigen? Die Einsätze zählen dann in Statistik und künftiger Verteilung.`)) return;
+  } else if (!confirm(`Die Einteilungen für ${items.length} Gottesdienst(e) bestätigen? Bestätigte Einsätze zählen in Statistik und künftiger Verteilung. Bereits bestätigte Einteilungen dieser Gottesdienste werden aktualisiert; gelöschte Gottesdienste bleiben in der Statistik erhalten.`)) return;
 
   const s = getState();
   const confirmedAt = new Date().toISOString();
