@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { VAPID_PUBLIC_KEY } from '../lib/client';
-import { iosBrowser, iosDevice, keyBytes, pushRegistration, pushSupported, removePushSub, savePushSub } from '../lib/push';
+import { iosBrowser, iosDevice, keyBytes, pushRegistration, pushSupported, removePushSub, savePushSub, sendTestPush } from '../lib/push';
 import { useMessage, useMini } from '../context';
 
 // subscribed = Gerät ist angemeldet (Knopf "Ausschalten"), unsubscribed = Knopf "Benachrichtigungen aktivieren"
@@ -21,6 +21,7 @@ export function PushCard() {
   const showMessage = useMessage();
   const [mode, setMode] = useState<Mode>('hidden');
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
 
   const refresh = useCallback(async () => {
     if (iosBrowser()) { setMode('ios'); return; }
@@ -65,11 +66,32 @@ export function PushCard() {
     }
   }
 
+  async function test() {
+    setTesting(true);
+    showMessage('');
+    try {
+      const sub = await (await pushRegistration()).pushManager.getSubscription();
+      const result = sub ? await sendTestPush(session, sub.endpoint) : 'abo';
+      if (result === 'ok') showMessage('Test verschickt. Die Nachricht sollte gleich erscheinen.', 'ok');
+      else if (result === 'abo') showMessage('Dieses Gerät ist nicht mehr angemeldet. Schalte die Benachrichtigungen aus und wieder ein.', 'error');
+      else showMessage('Der Test konnte nicht verschickt werden. Bitte sag einem Leiter Bescheid.', 'error');
+    } catch {
+      showMessage('Der Test konnte nicht verschickt werden. Prüfe deine Verbindung.', 'error');
+    } finally {
+      setTesting(false);
+    }
+  }
+
   if (mode === 'hidden') return <div id="push-card" className="hidden" />;
   return (
     <div id="push-card" className="panel panel-pad space-y-2">
       <h2 className="panel-title">Benachrichtigungen</h2>
       <p className="hint">{TEXTS[mode]}</p>
+      {mode === 'subscribed' && (
+        <button type="button" className="btn btn-primary btn-block" disabled={testing || busy} onClick={() => void test()}>
+          {testing ? 'Wird gesendet …' : 'Test-Benachrichtigung senden'}
+        </button>
+      )}
       {(mode === 'subscribed' || mode === 'unsubscribed' || mode === 'error') && (
         <button type="button" className="btn btn-secondary btn-block" disabled={busy} onClick={() => void click()}>
           {mode === 'subscribed' ? 'Ausschalten' : mode === 'error' ? 'Erneut versuchen' : 'Benachrichtigungen aktivieren'}

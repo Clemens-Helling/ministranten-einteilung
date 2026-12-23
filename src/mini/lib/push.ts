@@ -49,3 +49,12 @@ export async function pushNotify(session: Session, gid: unknown): Promise<void> 
     console.warn('Sofortversand fehlgeschlagen; die Hintergrund-Wiederholung bleibt aktiv.', error);
   }
 }
+
+/** Test-Nachricht vom Server an genau dieses Gerät. */
+export async function sendTestPush(session: Session, endpoint: string): Promise<'ok' | 'abo' | 'fehler'> {
+  const { data, error } = await sb.functions.invoke<{ ok: boolean; grund?: string }>(
+    PUSH_FUNCTION, { body: { action: 'test', id: session.id, pin: session.pin, endpoint } },
+  );
+  if (error || !data) return 'fehler';
+  return data.ok ? 'ok' : data.grund === 'abo' ? 'abo' : 'fehler';
+}

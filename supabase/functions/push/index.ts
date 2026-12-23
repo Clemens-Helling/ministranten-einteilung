@@ -101,6 +101,34 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, ...(await deliverDue(admin, null)) });
     }
 
+    // Test-Knopf auf der Mini-Seite: eine Nachricht nur an das eigene, angemeldete Gerät
+    if (body.action === "test") {
+      if (!body.id || !body.pin || !body.endpoint) return json({ error: "Angaben fehlen" }, 400);
+      const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+      const check = await anon.rpc("absence_get", { p_id: String(body.id), p_pin: String(body.pin) });
+      if (check.error || !check.data?.ok) return json({ error: "Nicht erlaubt" }, 403);
+
+      const abo = await admin.from("push_abos").select("endpoint, p256dh, auth")
+        .eq("messdiener_id", String(body.id)).eq("endpoint", String(body.endpoint)).maybeSingle();
+      if (abo.error) throw abo.error;
+      if (!abo.data) return json({ ok: false, grund: "abo" });
+
+      const pub = Deno.env.get("VAPID_PUBLIC_KEY"), priv = Deno.env.get("VAPID_PRIVATE_KEY");
+      if (!pub || !priv) return json({ error: "VAPID-Schlüssel fehlen" }, 500);
+      webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:admin@example.com", pub, priv);
+      try {
+        await webpush.sendNotification(
+          { endpoint: abo.data.endpoint, keys: { p256dh: abo.data.p256dh, auth: abo.data.auth } },
+          JSON.stringify({ title: "Test-Benachrichtigung", body: "Es klappt! So melden wir uns bei dir.", tag: "test", url: "mini.html" }),
+          { TTL: 60 },
+        );
+      } catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        return json({ ok: false, grund: code === 404 || code === 410 ? "abo" : "versand" });
+      }
+      return json({ ok: true });
+    }
+
     const { id, pin, gid } = body;
     if (!id || !pin || !gid) return json({ error: "Angaben fehlen" }, 400);
 
