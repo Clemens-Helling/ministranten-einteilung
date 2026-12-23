@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal } from './Modal';
 import { dafuerText, slotText, whenText } from '../lib/format';
 import { useMini } from '../context';
+import { pushProposal } from '../lib/push';
 import type { SwapAngebot, SwapData, SwapEigenerVorschlag, SwapMeine, SwapState, SwapVorschlagFuerMich } from '../types';
 
 /** Anzahl offener Tausch-Vorschläge an mich (Zähler im Menü). */
@@ -106,7 +107,7 @@ function Angebot({ o, onPick }: { o: SwapAngebot; onPick: (o: SwapAngebot) => vo
 
 /** Modal "Tausch vorschlagen": eigenen Dienst auswählen. */
 function PickModal({ o, onClose }: { o: SwapAngebot; onClose: () => void }) {
-  const { swapCall } = useMini();
+  const { session, swapCall } = useMini();
   return (
     <Modal title="Tausch vorschlagen" subtitle={`Du willst: ${slotText(o)} (${o.von})`} onClose={onClose}>
       <p className="hint">Welchen deiner Dienste bietest du dafür an? Der Tausch gilt erst, wenn der andere zustimmt.</p>
@@ -116,7 +117,8 @@ function PickModal({ o, onClose }: { o: SwapAngebot; onClose: () => void }) {
             <span className="text-sm text-slate-800">{slotText(g)}</span>
             <button type="button" className="btn btn-primary btn-sm shrink-0" onClick={async () => {
               onClose();
-              await swapCall('tb_propose', { p_offer: o.id, p_gid: g.gottesdienst_id }, `Vorschlag an ${o.von} geschickt. Sobald er zustimmt, ist der Dienst getauscht.`);
+              const ok = await swapCall('tb_propose', { p_offer: o.id, p_gid: g.gottesdienst_id }, `Vorschlag an ${o.von} geschickt. Sobald er zustimmt, ist der Dienst getauscht.`);
+              if (ok) void pushProposal(session);
             }}>Anbieten</button>
           </li>
         ))}

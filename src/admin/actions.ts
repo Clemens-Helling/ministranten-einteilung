@@ -252,6 +252,7 @@ export async function saveGottesdienstEdit(
     };
     const { error: statsErr } = await supabase.from('einteilung_statistik').upsert([updatedSnapshot]);
     if (statsErr) { toast('Einteilung gespeichert, aber die bestätigte Statistik nicht aktualisiert: ' + statsErr.message); return; }
+    void notifyAssigned([String(id)]);
   }
 
   closeModals();
@@ -471,6 +472,13 @@ export function confirmOne(id: string): Promise<void> {
   return confirmSchedule(String(id));
 }
 
+/** Eingeteilte Minis per Push informieren. Der Server schickt je Messe und Person nur einmal. */
+async function notifyAssigned(gids: string[]): Promise<void> {
+  const { data, error } = await supabase.functions.invoke<{ gesendet?: number }>('push', { body: { action: 'einteilung', gids } });
+  if (error) { toast('Die Benachrichtigungen konnten nicht verschickt werden.'); return; }
+  if (data?.gesendet) toast(data.gesendet === 1 ? '1 Mini benachrichtigt.' : `${data.gesendet} Minis benachrichtigt.`);
+}
+
 export async function confirmSchedule(onlyId?: string): Promise<void> {
   await loadDataFromDB();
   if (getState().confirmationStatsError) {
@@ -508,6 +516,7 @@ export async function confirmSchedule(onlyId?: string): Promise<void> {
   setState({ confirmedAssignments });
   saveCache();
   toast('Einteilung bestätigt. Sie zählt jetzt in Statistik und künftiger Verteilung.');
+  void notifyAssigned(rows.map((r) => r.gottesdienst_id));
 }
 
 export async function runAutoAssign(): Promise<void> {

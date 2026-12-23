@@ -81,6 +81,103 @@ async function deliverDue(admin: ReturnType<typeof createClient>, eventIds: numb
   return { gesendet, verarbeitet: (data || []).length };
 }
 
+type Admin = ReturnType<typeof createClient>;
+type Nachricht = { title: string; body: string; tag: string; url: string };
+
+function vapidBereit(): boolean {
+  const pub = Deno.env.get("VAPID_PUBLIC_KEY"), priv = Deno.env.get("VAPID_PRIVATE_KEY");
+  if (!pub || !priv) return false;
+  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:admin@example.com", pub, priv);
+  return true;
+}
+
+/** An alle Geräte einer Person senden; true, wenn mindestens eines die Nachricht angenommen hat. */
+async function sendeAn(admin: Admin, abos: Array<{ endpoint: string; p256dh: string; auth: string }>, msg: Nachricht) {
+  let ok = false;
+  for (const a of abos) {
+    try {
+      await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, JSON.stringify(msg), { TTL: 86400 });
+      ok = true;
+    } catch (err) {
+      const code = (err as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await admin.from("push_abos").delete().eq("endpoint", a.endpoint);
+      else console.error("push:", err);
+    }
+  }
+  return ok;
+}
+
+/** Tausch-Vorschläge dieses Minis an die jeweiligen Anbieter melden. */
+async function meldeVorschlaege(admin: Admin, vonId: string) {
+  const { data: offen, error } = await admin.from("tausch_vorschlaege")
+    .select("id, created_at, gepusht_am, tauschboerse!inner(von_id, status)")
+    .eq("von_id", vonId).eq("status", "offen");
+  if (error) throw error;
+  const neu = (offen || []).filter((v: any) =>
+    v.tauschboerse.status === "offen" && (!v.gepusht_am || v.gepusht_am < v.created_at));
+  if (!neu.length) return 0;
+  const { data: ich } = await admin.from("messdiener").select("name").eq("id", vonId).maybeSingle();
+  const name = String((ich as any)?.name || "Jemand").trim().split(/\s+/)[0];
+  let gesendet = 0;
+  for (const v of neu as any[]) {
+    const { data: abos, error: aboError } = await admin.from("push_abos")
+      .select("endpoint, p256dh, auth").eq("messdiener_id", String(v.tauschboerse.von_id));
+    if (aboError) throw aboError;
+    if (abos?.length && await sendeAn(admin, abos as any, {
+      title: "Neuer Tausch-Vorschlag", body: `${name} möchte mit dir tauschen. Schau in die Tauschbörse.`,
+      tag: `vorschlag-${v.id}`, url: "mini.html",
+    })) {
+      gesendet++;
+      await admin.from("tausch_vorschlaege").update({ gepusht_am: new Date().toISOString() }).eq("id", v.id);
+    }
+  }
+  return gesendet;
+}
+
+/** Eingeteilte über bestätigte Messen informieren: je Person eine Nachricht, je Messe nur einmal. */
+async function meldeEinteilung(admin: Admin, gids: string[]) {
+  const heute = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+  const { data: rows, error } = await admin.from("einteilung_statistik")
+    .select("gottesdienst_id, service_date, service_title, seniors, juniors")
+    .in("gottesdienst_id", gids).gte("service_date", heute).order("service_date");
+  if (error) throw error;
+  if (!rows?.length) return 0;
+  const { data: log, error: logError } = await admin.from("push_einteilung_gesendet")
+    .select("gottesdienst_id, messdiener_id").in("gottesdienst_id", gids);
+  if (logError) throw logError;
+  const schon = new Set((log || []).map((l: any) => `${l.gottesdienst_id}|${l.messdiener_id}`));
+
+  const proPerson = new Map<string, any[]>();
+  for (const r of rows as any[]) {
+    for (const p of [...(r.seniors || []), ...(r.juniors || [])]) {
+      const id = String(p.id);
+      if (!schon.has(`${r.gottesdienst_id}|${id}`)) proPerson.set(id, [...(proPerson.get(id) || []), r]);
+    }
+  }
+
+  let gesendet = 0;
+  for (const [id, messen] of proPerson) {
+    const { data: abos, error: aboError } = await admin.from("push_abos")
+      .select("endpoint, p256dh, auth").eq("messdiener_id", id);
+    if (aboError) throw aboError;
+    if (!abos?.length) continue;
+    const erste = messen[0];
+    const ok = await sendeAn(admin, abos as any, {
+      title: "Du bist eingeteilt",
+      body: messen.length === 1
+        ? `${wann(erste.service_date)} · ${erste.service_title || "Gottesdienst"}`
+        : `${messen.length} neue Dienste, der erste am ${wann(erste.service_date)}`,
+      tag: `einteilung-${erste.gottesdienst_id}`, url: "mini.html",
+    });
+    if (!ok) continue;
+    gesendet++;
+    const { error: merken } = await admin.from("push_einteilung_gesendet")
+      .upsert(messen.map((m) => ({ gottesdienst_id: String(m.gottesdienst_id), messdiener_id: id })));
+    if (merken) console.error("push:", merken);
+  }
+  return gesendet;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -127,6 +224,27 @@ Deno.serve(async (req: Request) => {
         return json({ ok: false, grund: code === 404 || code === 410 ? "abo" : "versand" });
       }
       return json({ ok: true });
+    }
+
+    // Verwaltung: nach dem Bestätigen. Ausweis ist die Leiter-Anmeldung.
+    if (body.action === "einteilung") {
+      const token = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+      const { data: who } = await admin.auth.getUser(token);
+      if (!who?.user) return json({ error: "Nicht angemeldet" }, 401);
+      const gids = Array.isArray(body.gids) ? body.gids.slice(0, 200).map(String) : [];
+      if (!gids.length) return json({ error: "Angaben fehlen" }, 400);
+      if (!vapidBereit()) return json({ error: "VAPID-Schlüssel fehlen" }, 500);
+      return json({ ok: true, gesendet: await meldeEinteilung(admin, gids) });
+    }
+
+    // Mini-Seite: nach einem Tausch-Vorschlag
+    if (body.action === "vorschlag") {
+      if (!body.id || !body.pin) return json({ error: "Angaben fehlen" }, 400);
+      const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+      const check = await anon.rpc("absence_get", { p_id: String(body.id), p_pin: String(body.pin) });
+      if (check.error || !check.data?.ok) return json({ error: "Nicht erlaubt" }, 403);
+      if (!vapidBereit()) return json({ error: "VAPID-Schlüssel fehlen" }, 500);
+      return json({ ok: true, gesendet: await meldeVorschlaege(admin, String(body.id)) });
     }
 
     const { id, pin, gid } = body;

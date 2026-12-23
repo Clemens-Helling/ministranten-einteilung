@@ -66,3 +66,13 @@ export async function sendTestPush(session: Session, endpoint: string): Promise<
   if (error || !data) return 'fehler';
   return data.ok ? 'ok' : data.grund === 'abo' ? 'abo' : 'fehler';
 }
+
+/** Den Anbieter über meinen Tausch-Vorschlag benachrichtigen (best effort). */
+export async function pushProposal(session: Session): Promise<void> {
+  try {
+    const { error } = await sb.functions.invoke(PUSH_FUNCTION, { body: { action: 'vorschlag', id: session.id, pin: session.pin } });
+    if (error) console.warn('Benachrichtigung zum Vorschlag fehlgeschlagen.', error);
+  } catch (error) {
+    console.warn('Benachrichtigung zum Vorschlag fehlgeschlagen.', error);
+  }
+}
