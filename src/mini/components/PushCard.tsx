@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { VAPID_PUBLIC_KEY } from '../lib/client';
-import { iosBrowser, iosDevice, keyBytes, pushRegistration, pushSupported, removePushSub, savePushSub, sendTestPush } from '../lib/push';
+import { iosBrowser, iosDevice, keyBytes, pushRegistration, pushSupported, removePushSub, savePushSub, sendTestPush, subMatchesKey } from '../lib/push';
 import { useMessage, useMini } from '../context';
 
 // subscribed = Gerät ist angemeldet (Knopf "Ausschalten"), unsubscribed = Knopf "Benachrichtigungen aktivieren"
@@ -29,7 +29,12 @@ export function PushCard() {
     if (Notification.permission === 'denied') { setMode('denied'); return; }
     try {
       const reg = await pushRegistration();
-      const sub = await reg.pushManager.getSubscription();
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && !subMatchesKey(sub)) { // Schlüssel gewechselt: altes Abo entfernen, neu aktivieren lassen
+        await removePushSub(session, sub.endpoint).catch(() => {});
+        await sub.unsubscribe();
+        sub = null;
+      }
       if (sub && Notification.permission === 'granted') {
         await savePushSub(session, sub);
         setMode('subscribed');

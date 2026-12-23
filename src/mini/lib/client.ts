@@ -8,7 +8,7 @@ export const CALENDAR_FUNCTION = 'rapid-task';
 // Web-Push: Name der Edge Function "push" und der öffentliche VAPID-Schlüssel
 // (erzeugen mit: npx web-push generate-vapid-keys). Leer lassen = keine Push-Nachrichten.
 export const PUSH_FUNCTION = 'push';
-export const VAPID_PUBLIC_KEY = 'BHSlU182JvRltDkgd6ADh3gEbTaI3g7iRTKD8leGOULHlkTvULtMgVOIUr8DspafxgR9kkbA1Mf5hBCv5quHXD0';
+export const VAPID_PUBLIC_KEY = 'BNZ8H9EF-cfjyDG-2UP01FUZPJinC0L9IF2jUSeKboO8HqKGqOOQgaXd96evhKdCjcikF1jh3AAEtT2n8aPJ8gg';
 
 // Keine Sitzung speichern, damit die Leiter-Anmeldung im selben Browser nicht gestört wird.
 // (Eigener Client statt des gemeinsamen aus lib/supabase.ts, der die Sitzung speichert. Der eigene

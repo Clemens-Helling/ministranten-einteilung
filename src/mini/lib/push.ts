@@ -21,6 +21,14 @@ export function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/** false = das Abo gehört noch zu einem früheren Schlüssel und kann nichts mehr empfangen. */
+export function subMatchesKey(sub: PushSubscription): boolean {
+  const used = sub.options?.applicationServerKey;
+  if (!used) return true;
+  const a = new Uint8Array(used), b = keyBytes(VAPID_PUBLIC_KEY);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 export const pushRegistration = (): Promise<ServiceWorkerRegistration> => navigator.serviceWorker.ready;
 
 export async function savePushSub(session: Session, sub: PushSubscription): Promise<void> {
