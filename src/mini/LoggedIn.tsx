@@ -14,6 +14,7 @@ import { MiniContext } from './context';
 import type { MiniApi } from './context';
 import { scrollBehavior } from '../lib/motion';
 import { useServices } from './hooks/useServices';
+import { hasLeaderSession } from './lib/leader';
 import type { Absence, MiniView, Session, SignupInfo } from './types';
 
 const VIEWS: { id: MiniView; label: string; short: string }[] = [
@@ -46,6 +47,7 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
   const [absences, setAbsences] = useState<Absence[]>(initialAbsences);
   const [nudge, setNudge] = useState(!pinChanged);
   const pinRef = useRef<HTMLFormElement>(null);
+  const [leader] = useState(hasLeaderSession);
 
   // beim Betreten: Dienste (inkl. Posteingang und Tauschbörse) laden
   useEffect(() => { void loadServices(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,7 +85,10 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
       <section id="app" className="mini-shell">
         <header className="mini-mobile-top">
           <div className="mini-mobile-brand"><img src="icons/logo-192.png" alt="" width={32} height={32} /><span>Messdienst</span></div>
-          <button id="logout-btn" type="button" className="mini-logout" onClick={onLogout} aria-label="Abmelden">Abmelden</button>
+          <div className="flex items-center gap-2">
+            {leader && <a className="app-switch" href="index.html">Verwaltung</a>}
+            <button id="logout-btn" type="button" className="mini-logout" onClick={onLogout} aria-label="Abmelden">Abmelden</button>
+          </div>
         </header>
 
         <aside className="mini-sidebar">
@@ -96,6 +101,7 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
               </button>
             ))}
           </nav>
+          {leader && <a className="app-switch mt-auto mb-2 justify-center" href="index.html">Zur Verwaltung</a>}
           <button type="button" className="mini-sidebar-logout" onClick={onLogout}>Abmelden</button>
         </aside>
 
@@ -129,6 +135,8 @@ export function LoggedIn({ session, initialAbsences, pinChanged, signupInfo, onP
           <PushCard />
           <PinCard ref={pinRef} onChanged={(pin) => { setNudge(false); onPinChanged(pin); }} />
           <CalendarCard />
+          {/* Erster Weg in die Verwaltung; danach gibt es oben den Umschalter */}
+          {!leader && <p className="text-center"><a className="btn btn-quiet btn-sm" href="index.html">Anmeldung für Leiter</a></p>}
         </div>
           </div>
         </main>

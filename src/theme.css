@@ -469,3 +469,12 @@ html[data-theme="dark"] .mini-mobile-top { background: rgba(11, 16, 32, 0.8); }
   .btn, .daypick span, .mobile-nav button svg, .mini-mobile-nav button svg { transform: none !important; }
   .btn:active:not(:disabled) { opacity: 0.75; }
 }
+
+/* ---------- Umschalter zwischen Mini-Seite und Verwaltung (liegt immer auf dunklem Grund) ---------- */
+.app-switch {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.875rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.15s;
+}
+@media (hover: hover) { .app-switch:hover { background: rgba(255, 255, 255, 0.22); } }
+.app-switch:active { transform: scale(0.97); }

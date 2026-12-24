@@ -65,6 +65,7 @@ function Shell() {
         <div className="mt-auto pt-6 border-t border-white/10">
           <p className="px-2 text-xs text-slate-400 truncate">{s.email}</p>
           <p className="px-2 text-xs text-slate-500 mb-2">{s.role === 'admin' ? 'Admin' : 'Leiter'}</p>
+          <a className="app-switch justify-center mb-2" href="mini.html">Mein Dienstplan</a>
           <button className="nav-item" onClick={changeOwnPassword}><Icon name="key" />Passwort ändern</button>
           <button className="nav-item" onClick={() => cycleTheme()}><Icon name="contrast" /><span>{'Darstellung: ' + THEME_LABELS[mode]}</span></button>
           <button className="nav-item" onClick={signOut}><Icon name="logout" />Abmelden</button>
@@ -74,9 +75,10 @@ function Shell() {
       <header className="mobile-top">
         <div className="flex items-center gap-2.5">
           <img src="icons/logo-192.png" alt="" width={32} height={32} className="rounded-lg shrink-0" />
-          <span className="serif text-lg font-semibold">Messdiener-Manager</span>
+          <span className="serif text-lg font-semibold truncate">Verwaltung</span>
         </div>
-        <div className="flex items-center">
+        <div className="flex items-center shrink-0">
+          <a className="app-switch mr-1" href="mini.html">Mein Dienst</a>
           <button onClick={() => { const m = cycleTheme(); toast('Darstellung: ' + THEME_LABELS[m]); }} className="p-2 text-slate-300 hover:text-white" aria-label="Darstellung wechseln"><Icon name="contrast" /></button>
           <button onClick={signOut} className="p-2 -mr-2 text-slate-300 hover:text-white" aria-label="Abmelden"><Icon name="logout" /></button>
         </div>
