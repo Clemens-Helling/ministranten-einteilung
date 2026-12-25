@@ -8,7 +8,6 @@ import { inPeriod, shortDate, todayString } from './logic/dates';
 import { partnerIds, absenceCandidates, upcomingAbsencesOf } from './logic/availability';
 import { randomPin, randomPassword, randomToken } from './logic/random';
 import { computeAutoAssignment } from './logic/assign';
-import { openAssignment, openKindOf, OPEN_LABEL, type OpenKind } from './logic/service';
 import { clearStoredTemplates, loadTemplates, persistTemplates, templatesFromForm, type TemplateForm } from './logic/templates';
 import type { Abwesenheit, ConfirmedAssignment, Messdiener, MessdienerType, TemplateKey, UserApiResult } from './types';
 
@@ -478,27 +477,6 @@ async function notifyAssigned(gids: string[]): Promise<void> {
   const { data, error } = await supabase.functions.invoke<{ gesendet?: number }>('push', { body: { action: 'einteilung', gids } });
   if (error) { toast('Die Benachrichtigungen konnten nicht verschickt werden.'); return; }
   if (data?.gesendet) toast(data.gesendet === 1 ? '1 Mini benachrichtigt.' : `${data.gesendet} Minis benachrichtigt.`);
-}
-
-/** Setzt "Freiwillige vor" bzw. "Alle" und speichert sofort; erneutes Antippen leert die Einteilung wieder. */
-export async function toggleOpenService(id: string, kind: OpenKind): Promise<void> {
-  const s = getState();
-  const g = s.gottesdienste.find((x) => String(x.id) === String(id));
-  if (!g) return;
-  const current = s.assignments[id];
-  const active = openKindOf(current);
-  const hasNames = !active && !!current && (current.seniors || []).length + (current.juniors || []).length > 0;
-  if (hasNames && !confirm(`Die eingeteilten Namen durch „${OPEN_LABEL[kind]}“ ersetzen?`)) return;
-  const next = active === kind ? { seniors: [], juniors: [] } : openAssignment(kind);
-
-  const { error } = await supabase.from('assignments').upsert([{ gottesdienst_id: id, ...next }]);
-  if (error) { toast('Speichern fehlgeschlagen: ' + error.message); return; }
-  const confirmed = s.confirmedAssignments[String(id)];
-  if (confirmed) {
-    const { error: statsErr } = await supabase.from('einteilung_statistik').upsert([{ ...confirmed, ...next }]);
-    if (statsErr) toast('Gespeichert, aber die bestätigte Statistik nicht: ' + statsErr.message);
-  }
-  await loadDataFromDB();
 }
 
 export async function confirmSchedule(onlyId?: string): Promise<void> {

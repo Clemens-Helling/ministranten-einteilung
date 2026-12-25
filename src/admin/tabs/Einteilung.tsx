@@ -2,11 +2,10 @@ import { pressable } from '../../lib/pressable';
 import { useApp, setState } from '../store';
 import { Icon, Leaf } from '../components/Icon';
 import { StatusBadge, TeamChips } from '../components/Badges';
-import { confirmOne, confirmSchedule, periodServices, runAutoAssign, toggleOpenService } from '../actions';
+import { confirmOne, confirmSchedule, periodServices, runAutoAssign } from '../actions';
 import { openGottesdienstEdit } from '../data';
 import { formatTimeShort } from '../logic/dates';
-import { openKindOf, serviceLabel, serviceStatus } from '../logic/service';
-import { OpenButtons } from '../components/OpenButtons';
+import { serviceLabel, serviceStatus } from '../logic/service';
 import { isSpecialService } from '../logic/templates';
 
 export function Einteilung() {
@@ -65,13 +64,10 @@ export function Einteilung() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-slate-900 leading-snug">{serviceLabel(s.templates, g)}<span className="font-normal text-slate-500 ml-2">{formatTimeShort(g.time)}</span></p>
                     <div className="flex flex-wrap gap-1.5 mt-1.5"><TeamChips data={s} g={g} /></div>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      <OpenButtons active={openKindOf(s.assignments[g.id])} onToggle={(kind) => void toggleOpenService(g.id, kind)} />
-                      {!confirmed && !s.confirmationStatsError && (
-                        <button type="button" className="btn btn-secondary btn-sm"
-                          onClick={(e) => { e.stopPropagation(); void confirmOne(g.id); }}>Diese Messe bestätigen</button>
-                      )}
-                    </div>
+                    {!confirmed && !s.confirmationStatsError && (
+                      <button type="button" className="btn btn-secondary btn-sm mt-2"
+                        onClick={(e) => { e.stopPropagation(); void confirmOne(g.id); }}>Diese Messe bestätigen</button>
+                    )}
                   </div>
                   <span className={`badge ${confirmed ? 'badge-ok' : 'badge-warn'}`}>{confirmed ? 'Bestätigt' : 'Entwurf'}</span>
                   <span className="hidden sm:inline-flex"><StatusBadge status={serviceStatus(s, g)} /></span>
