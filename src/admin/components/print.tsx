@@ -5,11 +5,7 @@ import { qrSvg } from '../../lib/qr';
 import { getState, setState, useApp } from '../store';
 import { slipUrl } from '../actions';
 import { closeModals } from '../data';
-import { formatDateShort, formatTimeShort } from '../logic/dates';
-import { groupText, serviceLabel, type PlanData } from '../logic/service';
-import { scheduleTitle } from '../logic/export';
-import { isSpecialService } from '../logic/templates';
-import type { Gottesdienst, Messdiener } from '../types';
+import type { Messdiener } from '../types';
 
 export function PrintArea() {
   const { print } = useApp();
@@ -60,27 +56,5 @@ export function printAttendanceQr(url: string): void {
       <Qr text={url} style={{ width: 380, margin: '0 auto' }} />
       <p style={{ fontSize: 14, marginTop: 30 }}>Messdienst</p>
     </div>,
-  );
-}
-
-export function printSchedule(data: PlanData, items: Gottesdienst[]): void {
-  const templates = getState().templates;
-  printNode(
-    <>
-      <h1>{scheduleTitle(items)}</h1>
-      <table>
-        <thead><tr><th className="c-date">Datum</th><th className="c-day">Wochentag</th><th className="c-time">Uhrzeit</th><th className="c-group">Gruppe</th></tr></thead>
-        <tbody>
-          {items.map((g) => (
-            <tr key={g.id} className={isSpecialService(templates, g) ? 'special' : undefined}>
-              <td className="c-date">{formatDateShort(g.date)}</td>
-              <td>{serviceLabel(templates, g)}</td>
-              <td>{formatTimeShort(g.time)}</td>
-              <td>{groupText(data, g)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>,
   );
 }

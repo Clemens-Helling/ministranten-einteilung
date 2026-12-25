@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { toast } from '../../lib/toast';
 import { getState, useApp } from '../store';
 import { Icon } from '../components/Icon';
 import { whatsAppText } from '../logic/export';
-import { printSchedule } from '../components/print';
 import { sortGottesdiensteByDate } from '../logic/dates';
+
+type PdfModule = typeof import('../logic/pdf');
 
 export function Export() {
   const s = useApp();
@@ -12,14 +14,22 @@ export function Export() {
   const [end, setEnd] = useState(() => getState().scheduleEnd);
   const items = sortGottesdiensteByDate(s.gottesdienste.filter((g) => (!start || g.date >= start) && (!end || g.date <= end)));
   const out = whatsAppText(s, s.templates, items);
+  // Vorab laden: das Teilen-Menü öffnet sich nur direkt nach dem Antippen
+  const [pdf, setPdf] = useState<PdfModule | null>(null);
+  useEffect(() => { import('../logic/pdf').then(setPdf).catch(() => toast('Der PDF-Export konnte nicht geladen werden. Bitte die Seite neu laden.')); }, []);
+
+  async function savePdf() {
+    try { await pdf!.saveFile(pdf!.buildSchedulePdf(s, s.templates, items), pdf!.scheduleFileName(items, start, end)); }
+    catch (e) { toast('PDF konnte nicht erstellt werden: ' + (e as Error).message); }
+  }
   return (
     <section className="space-y-6">
       <div className="page-head">
         <div>
           <h2 className="page-title">Export</h2>
-          <p className="page-sub">Der Dienstplan für den gewählten Zeitraum, als Text für WhatsApp oder als Tabelle zum Drucken.</p>
+          <p className="page-sub">Der Dienstplan für den gewählten Zeitraum, als Text für WhatsApp oder als PDF-Tabelle.</p>
         </div>
-        <button onClick={() => printSchedule(getState(), items)} disabled={items.length === 0} className="btn btn-primary"><Icon name="export" />PDF / Drucken</button>
+        <button onClick={() => void savePdf()} disabled={!pdf || items.length === 0} className="btn btn-primary"><Icon name="export" />PDF speichern</button>
       </div>
       <div className="panel panel-pad space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
