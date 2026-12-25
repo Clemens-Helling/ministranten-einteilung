@@ -1,6 +1,6 @@
 import type { Gottesdienst, Messdiener } from '../types';
 import type { ServiceStatus } from '../logic/service';
-import { assignmentOf, isEveryoneAssigned } from '../logic/service';
+import { assignmentOf, isEveryoneAssigned, openKindOf, OPEN_LABEL } from '../logic/service';
 import type { PlanData } from '../logic/service';
 
 export function StatusBadge({ status }: { status: ServiceStatus }) {
@@ -17,6 +17,8 @@ export function RoleDot({ type }: { type: Messdiener['type'] }) {
 /** Eingeteilte Personen als Chips; Leiter und Kinder unterscheiden sich durch den Punkt. */
 export function TeamChips({ data, g }: { data: PlanData; g: Gottesdienst }) {
   const a = assignmentOf(data, g);
+  const kind = openKindOf(a);
+  if (kind) return <span className="chip">{OPEN_LABEL[kind]}</span>;
   const people: Array<['senior' | 'junior', Messdiener]> = [
     ...(a.seniors || []).map((p) => ['senior', p] as ['senior', Messdiener]),
     ...(a.juniors || []).map((p) => ['junior', p] as ['junior', Messdiener]),

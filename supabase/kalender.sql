@@ -86,13 +86,13 @@ begin
      where g.date::date >= current_date - 14
        and exists (
          select 1 from jsonb_array_elements(coalesce(a.seniors, '[]'::jsonb) || coalesce(a.juniors, '[]'::jsonb)) e
-          where e ->> 'id' = v_id)
+          where e ->> 'id' in (v_id, '__alle'))
      order by g.date::date, g.time
   loop
     d := r.gdate::date;
     team := (select string_agg(e ->> 'name', ', ')
                from jsonb_array_elements(coalesce(r.seniors, '[]'::jsonb) || coalesce(r.juniors, '[]'::jsonb)) e
-              where e ->> 'id' <> v_id);
+              where e ->> 'id' not in (v_id, '__alle'));
     esc := regexp_replace(trim(coalesce(r.title, 'Gottesdienst')), '\s*\(.*\)$', '');
     esc := replace(replace(replace(replace(esc, '\', '\\'), ';', '\;'), ',', '\,'), E'\n', ' ');
     out := out || 'BEGIN:VEVENT' || crlf

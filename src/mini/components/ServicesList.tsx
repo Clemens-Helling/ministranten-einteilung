@@ -68,11 +68,12 @@ export function ServicesList({ dienste, inbox, swap, onShowSwap }: Props) {
             <li key={String(g.id)} className="py-3">
               <p className="text-sm font-semibold text-slate-900">{`${weekdaysLong[p.wd]}, ${pad2(p.d)}.${pad2(p.m)}.${g.zeit ? ' · ' + timeText(g.zeit) : ''}`}</p>
               <p className="text-sm text-slate-600">{plain(g.titel)}</p>
+              {g.art && <p className="badge badge-warn inline-flex mt-1">{g.art === 'alle' ? 'Alle' : 'Freiwillige vor'}</p>}
               {g.team && <p className="hint">{'Mit ' + g.team}</p>}
               {asked.length > 0 && (
                 <p className="hint mt-1">{'Angefragt: ' + asked.map((a) => `${a.an} (${ASKED_TEXT[a.status] || a.status})`).join(', ')}</p>
               )}
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className={g.art ? 'hidden' : 'mt-2 flex flex-wrap gap-2'}>
                 <button type="button" className="btn btn-secondary btn-sm" disabled={opening === g.id} onClick={() => void openSub(g)}>
                   {opening === g.id ? 'Lädt …' : hasOpen ? 'Weitere anfragen' : 'Vertretung suchen'}
                 </button>

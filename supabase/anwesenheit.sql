@@ -70,7 +70,7 @@ as $$
               select 1 from public.assignments a
                where a.gottesdienst_id::text = g.id::text
                  and exists (select 1 from jsonb_array_elements(coalesce(a.seniors, '[]'::jsonb) || coalesce(a.juniors, '[]'::jsonb)) e
-                              where e ->> 'id' = p_id)),
+                              where e ->> 'id' in (p_id, '__alle'))),
            'eingetragen', (select to_char(w.zeit at time zone 'Europe/Berlin', 'HH24:MI') from public.anwesenheit w
                             where w.gottesdienst_id = g.id::text and w.messdiener_id = p_id)
          ) order by g.date, g.time), '[]'::jsonb)

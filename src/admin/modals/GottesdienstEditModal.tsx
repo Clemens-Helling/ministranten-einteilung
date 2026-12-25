@@ -11,7 +11,8 @@ import {
 import { todayString } from '../logic/dates';
 import { findAbsence, isAvailableOn } from '../logic/availability';
 import { editFrequencyCounts } from '../logic/assign';
-import { assignedPeople } from '../logic/service';
+import { assignedPeople, openAssignment, openKindOf, OPEN_LABEL, type OpenKind } from '../logic/service';
+import { OpenButtons } from '../components/OpenButtons';
 import type { Messdiener, MessdienerType, TemplateKey } from '../types';
 
 type Sel = Record<MessdienerType, string[]>;
@@ -89,6 +90,8 @@ export function GottesdienstEditModal({ id }: { id: string }) {
     return { Senior: (a.seniors || []).map((p) => String(p.id)), Junior: (a.juniors || []).map((p) => String(p.id)) };
   });
 
+  const [openKind, setOpenKind] = useState<OpenKind | null>(() => openKindOf(s.assignments[id]));
+
   useEffect(() => { refreshSignups(id); }, [id]);
 
   const lists: Record<MessdienerType, Messdiener[]> = {
@@ -103,6 +106,7 @@ export function GottesdienstEditModal({ id }: { id: string }) {
     setSel((p) => ({ ...p, [type]: on ? [...p[type], mid] : p[type].filter((x) => x !== mid) }));
 
   const selectAllAvailable = () => {
+    setOpenKind(null);
     const ids = (type: MessdienerType) => lists[type].filter((m) => !date || isAvailableOn(s.absences, m, date)).map((m) => String(m.id));
     setSel({ Senior: ids('Senior'), Junior: ids('Junior') });
   };
@@ -118,10 +122,11 @@ export function GottesdienstEditModal({ id }: { id: string }) {
   const need = { Senior: parseInt(seniors) || 0, Junior: parseInt(juniors) || 0 };
   const totalNeed = need.Senior + need.Junior;
   const totalHave = selIds.length;
-  const freq = editFrequencyCounts(periodServices(), s.assignments, String(id), selIds);
+  const freq = editFrequencyCounts(periodServices(), s.assignments, String(id), openKind ? [] : selIds);
   const confirmed = !!s.confirmedAssignments[String(id)];
 
   const adopt = (ids: string[]) => {
+    setOpenKind(null);
     setSel((p) => {
       const n: Sel = { Senior: [...p.Senior], Junior: [...p.Junior] };
       ids.forEach((mid) => {
@@ -171,8 +176,12 @@ export function GottesdienstEditModal({ id }: { id: string }) {
           <h4 className="serif text-lg font-semibold text-slate-900">Einteilung</h4>
           <button type="button" onClick={selectAllAvailable} className="btn btn-quiet btn-sm">Alle verfügbaren einsetzen</button>
         </div>
-        <p className="hint mb-3">Die Häufigkeit zeigt, wie oft jede Person im aktuell gewählten Einteilungszeitraum eingeplant ist. Die Messe, die du gerade bearbeitest, wird mitgezählt.</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="flex flex-wrap gap-2 mb-3">
+          <OpenButtons active={openKind} onToggle={(kind) => setOpenKind((k) => (k === kind ? null : kind))} />
+        </div>
+        {openKind && <p className="hint mb-3">Im Plan steht nur „{OPEN_LABEL[openKind]}“, ohne Namen. Erst mit „Speichern" gilt es.</p>}
+        <p className={openKind ? 'hidden' : 'hint mb-3'}>Die Häufigkeit zeigt, wie oft jede Person im aktuell gewählten Einteilungszeitraum eingeplant ist. Die Messe, die du gerade bearbeitest, wird mitgezählt.</p>
+        <div className={openKind ? 'hidden' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
           {TYPES.map((type) => (
             <div key={type}>
               <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-0.5 mb-1.5">
@@ -208,7 +217,7 @@ export function GottesdienstEditModal({ id }: { id: string }) {
         <button onClick={() => deleteGottesdienstFromEdit(id)} className="btn btn-danger">Löschen</button>
         <div className="flex gap-2">
           <button onClick={closeModals} className="btn btn-quiet">Abbrechen</button>
-          <button onClick={() => saveGottesdienstEdit(id, { title, date, time, seniors, juniors }, { Senior: selected('Senior'), Junior: selected('Junior') })} className="btn btn-primary">Speichern</button>
+          <button onClick={() => saveGottesdienstEdit(id, { title, date, time, seniors, juniors }, openKind ? { Senior: openAssignment(openKind).seniors, Junior: openAssignment(openKind).juniors } : { Senior: selected('Senior'), Junior: selected('Junior') })} className="btn btn-primary">Speichern</button>
         </div>
       </div>
     </Modal>

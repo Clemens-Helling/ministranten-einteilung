@@ -23,12 +23,15 @@ begin
                  'zeit', nullif(g.time::text, ''),
                  'team', (select string_agg(e ->> 'name', ', ')
                             from jsonb_array_elements(coalesce(a.seniors, '[]'::jsonb) || coalesce(a.juniors, '[]'::jsonb)) e
-                           where e ->> 'id' <> p_id)) as x
+                           where e ->> 'id' <> p_id and e ->> 'id' not in ('__alle', '__freiwillige')),
+                 'art', (select case e ->> 'id' when '__alle' then 'alle' else 'freiwillige' end
+                           from jsonb_array_elements(coalesce(a.seniors, '[]'::jsonb) || coalesce(a.juniors, '[]'::jsonb)) e
+                          where e ->> 'id' in ('__alle', '__freiwillige') limit 1)) as x
           from public.gottesdienste g
           join public.assignments a on a.gottesdienst_id::text = g.id::text
          where g.date::date >= (now() at time zone 'Europe/Berlin')::date
            and exists (select 1 from jsonb_array_elements(coalesce(a.seniors, '[]'::jsonb) || coalesce(a.juniors, '[]'::jsonb)) e
-                        where e ->> 'id' = p_id)
+                        where e ->> 'id' in (p_id, '__alle', '__freiwillige'))
          order by g.date::date, g.time
          limit 30) t));
 end;

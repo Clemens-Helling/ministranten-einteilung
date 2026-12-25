@@ -14,7 +14,7 @@ export interface RpcBase { ok?: boolean; error?: string }
 export interface AbsenceGetResult extends RpcBase { abwesenheiten?: Absence[]; pin_geaendert?: boolean }
 export interface AbsenceListResult extends RpcBase { abwesenheiten: Absence[] }
 
-export interface Dienst { id: Id; datum: string; zeit?: string | null; titel?: string | null; team?: string | null }
+export interface Dienst { id: Id; datum: string; zeit?: string | null; titel?: string | null; team?: string | null; art?: 'alle' | 'freiwillige' | null }
 export interface MyServicesResult extends RpcBase { dienste: Dienst[] }
 
 // Vertretung

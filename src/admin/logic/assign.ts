@@ -2,6 +2,7 @@
 import type { Abwesenheit, Assignment, ConfirmedAssignment, Gottesdienst, Messdiener, StatistikKorrektur, Templates } from '../types';
 import { isAvailableOn, partnerIds } from './availability';
 import { getAutoTemplateForDate } from './templates';
+import { openKindOf } from './service';
 
 /**
  * Wählt Minis nach Fairness (wenigste Einsätze zuerst). Leiter und Kinder liegen im selben Topf:
@@ -129,6 +130,8 @@ export function computeAutoAssignment(input: AutoAssignInput): Array<{ gottesdie
 
   for (const g of targets) {
     const existing = existingByService.get(String(g.id)) || { seniors: [], juniors: [] };
+    // "Freiwillige vor" / "Alle" bleiben, wie sie sind
+    if (openKindOf(existing)) { result.push({ gottesdienst: g, assignment: existing }); continue; }
     const alreadyAssigned = new Set([...existing.seniors, ...existing.juniors].map((m) => String(m.id)));
     const blockedFromAuto = new Set(alreadyAssigned);
     [...existing.seniors, ...existing.juniors].forEach((m) => partnerIds(m).forEach((id) => blockedFromAuto.add(id)));
