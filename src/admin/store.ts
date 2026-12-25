@@ -1,5 +1,5 @@
 // Kleiner Store für den Zustand der Verwaltung (entspricht state.* und den Globals des Originals).
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore } from 'react';
 import type {
   Abwesenheit, Assignment, AttendanceRecord, ConfirmedAssignment, Gottesdienst, Messdiener, StatistikKorrektur,
   Role, TabId, Templates, UserEntry,
@@ -48,7 +48,6 @@ export interface AppState {
   users: UserEntry[] | null;
   usersError: string | null;
   templates: Templates;
-  print: ReactNode | null;
 }
 
 export const emptyData = () => ({
@@ -84,7 +83,6 @@ let state: AppState = {
   users: null,
   usersError: null,
   templates: loadTemplates(),
-  print: null,
 };
 
 const listeners = new Set<() => void>();

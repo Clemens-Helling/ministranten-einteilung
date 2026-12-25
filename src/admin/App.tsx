@@ -5,7 +5,6 @@ import { cycleTheme, getThemeMode, LITURGY, subscribeTheme, THEME_LABELS } from 
 import { useApp } from './store';
 import { changeOwnPassword, handleSession, signOut, switchTab } from './data';
 import { Icon, type IconName } from './components/Icon';
-import { PrintArea } from './components/print';
 import { Login } from './Login';
 import { Dashboard } from './tabs/Dashboard';
 import { Messdiener } from './tabs/Messdiener';
@@ -123,7 +122,6 @@ export function App() {
   return (
     <>
       {signedIn ? <Shell /> : <Login />}
-      <PrintArea />
     </>
   );
 }

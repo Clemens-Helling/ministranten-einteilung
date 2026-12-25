@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from '../../lib/toast';
 import { getState, useApp } from '../store';
+import { usePdf } from '../usePdf';
 import { Icon } from '../components/Icon';
 import { whatsAppText } from '../logic/export';
 import { sortGottesdiensteByDate } from '../logic/dates';
-
-type PdfModule = typeof import('../logic/pdf');
 
 export function Export() {
   const s = useApp();
@@ -14,9 +13,7 @@ export function Export() {
   const [end, setEnd] = useState(() => getState().scheduleEnd);
   const items = sortGottesdiensteByDate(s.gottesdienste.filter((g) => (!start || g.date >= start) && (!end || g.date <= end)));
   const out = whatsAppText(s, s.templates, items);
-  // Vorab laden: das Teilen-Menü öffnet sich nur direkt nach dem Antippen
-  const [pdf, setPdf] = useState<PdfModule | null>(null);
-  useEffect(() => { import('../logic/pdf').then(setPdf).catch(() => toast('Der PDF-Export konnte nicht geladen werden. Bitte die Seite neu laden.')); }, []);
+  const pdf = usePdf();
 
   async function savePdf() {
     try { await pdf!.saveFile(pdf!.buildSchedulePdf(s, s.templates, items), pdf!.scheduleFileName(items, start, end)); }

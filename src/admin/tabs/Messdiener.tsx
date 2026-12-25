@@ -47,7 +47,7 @@ export function Messdiener() {
         </div>
         {admin && (
           <div className="flex flex-wrap gap-2">
-            <button onClick={openSlipsModal} className="btn btn-secondary"><Icon name="export" />Zettel drucken</button>
+            <button onClick={openSlipsModal} className="btn btn-secondary"><Icon name="export" />PIN-Zettel als PDF</button>
             <button onClick={generateMissingPins} className="btn btn-secondary"><Icon name="key" />Fehlende PINs erzeugen</button>
             <button onClick={() => openMessdienerModal()} className="btn btn-primary"><Icon name="plus" />Messdiener hinzufügen</button>
           </div>
